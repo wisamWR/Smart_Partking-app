@@ -1,0 +1,34 @@
+from pydantic import BaseModel, Field
+from datetime import datetime
+from typing import List
+
+class ParkingSlotBase(BaseModel):
+    slot_id: str = Field(..., description="ID / Label of the parking slot (e.g., A1)")
+    status: str = Field(..., description="Occupancy status: available or occupied")
+
+class ParkingSlotCreate(ParkingSlotBase):
+    pass
+
+class ParkingSlotResponse(ParkingSlotBase):
+    updated_at: datetime
+
+    model_config = {
+        "from_attributes": True
+    }
+
+class IngestSlotPayload(BaseModel):
+    slot_id: str
+    status: str
+
+class IngestPayloadSchema(BaseModel):
+    device_id: str = Field(..., description="Unique identifier of the detection device")
+    timestamp: datetime = Field(..., description="Timestamp of when detection occurred")
+    slots: List[IngestSlotPayload] = Field(..., description="List of slots with updated status")
+
+class ParkingSummaryResponse(BaseModel):
+    total_slots: int
+    available_slots: int
+    occupied_slots: int
+    occupancy_rate: float  # Percentage: 0.0 to 100.0
+    last_updated: datetime | None = None
+    slots: List[ParkingSlotResponse]

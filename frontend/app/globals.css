@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand — sampled from Figma design */
+  --color-brand-navy: #003f87;
+  --color-brand-navy-deep: #00306a;
+  --color-brand-gold: #f4a407;
+
+  /* Surfaces */
+  --color-page: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-sidebar: #ffffff;
+
+  /* Slot / status */
+  --color-status-available: var(--color-brand-navy);
+  --color-status-occupied: #e2e8f0;
+  --color-status-reserved: #fcd401;
+
+  /* Text */
+  --color-ink: #0f172a;
+  --color-ink-muted: #6b7889;
+  --color-ink-faint: #94a3b8;
+
+  /* Feedback */
+  --color-live: #22c55e;
+  --color-demand-low: #ef4444;
+
+  --font-sans: var(--font-app-sans);
+}
+
+html, body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
