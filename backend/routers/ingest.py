@@ -4,6 +4,7 @@ from backend.database import get_db
 from backend.config import settings
 from backend.models.parking import ParkingSlot
 from backend.models.history import ParkingHistory
+from backend.models.device import DeviceStatus
 from backend.schemas.parking import IngestPayloadSchema
 from backend.services.websocket_manager import manager
 from datetime import datetime
@@ -61,7 +62,18 @@ async def ingest_device_data(
             db.add(log_entry)
             
     db.commit()
-    
+
+    # Upsert device status (cumulative counts as-is)
+    dev = db.query(DeviceStatus).filter(DeviceStatus.device_id == payload.device_id).first()
+    if not dev:
+        dev = DeviceStatus(device_id=payload.device_id)
+        db.add(dev)
+    dev.last_seen = timestamp
+    if payload.counts is not None:
+        dev.entered = payload.counts.entered
+        dev.exited = payload.counts.exited
+    db.commit()
+
     # Get all active slots to broadcast complete state
     all_slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
     
