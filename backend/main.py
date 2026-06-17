@@ -11,6 +11,7 @@ from backend.routers.ingest import router as ingest_router
 from backend.routers.auth import router as auth_router
 from backend.routers.reports import router as reports_router
 from backend.routers.slots import router as slots_router
+from backend.routers.zones import router as zones_router
 from backend.services.websocket_manager import manager
 from backend.services.dummy_data import start_dummy_data_generator
 from backend.models.parking import ParkingSlot
@@ -54,6 +55,7 @@ app.include_router(ingest_router)
 app.include_router(auth_router)
 app.include_router(reports_router)
 app.include_router(slots_router)
+app.include_router(zones_router)
 
 @app.get("/")
 async def root():
