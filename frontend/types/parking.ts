@@ -51,3 +51,40 @@ export interface ZoneSummary {
 export type DemandLevel = 'low' | 'moderate' | 'high';
 
 export type AvailabilityLevel = 'high' | 'medium' | 'critical' | 'offline';
+
+export interface ZoneSummaryApi {
+  total: number;
+  occupied: number;
+  available: number;
+  capacity: number;
+  occupancy_rate: number;
+}
+
+export interface ZoneApi {
+  id: string;
+  name: string;
+  block: string | null;
+  icon: string | null;
+  capacity: number;
+  lat: number | null;
+  lng: number | null;
+  sub_area: string | null;
+  device_id: string;
+  camera_slug: string | null;
+  online: boolean;
+  last_seen: string | null;
+  summary: ZoneSummaryApi;
+  slots: Slot[];
+}
+
+export interface ActivityEvent {
+  type: 'slot_occupied' | 'slot_freed' | 'vehicle_count' | 'device_health';
+  zone_id: string;
+  slot_id?: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface ZoneDetailApi extends ZoneApi {
+  events: ActivityEvent[];
+}
