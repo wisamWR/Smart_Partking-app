@@ -1,4 +1,4 @@
-import { zoneOverview, BarColor } from '@/lib/mock/admin';
+import { BarColor, ZoneOverviewItem } from '@/lib/mock/admin';
 
 const BAR: Record<BarColor, string> = {
   red: 'bg-red-500',
@@ -6,12 +6,12 @@ const BAR: Record<BarColor, string> = {
   gold: 'bg-brand-gold',
 };
 
-export default function ZoneOverview() {
+export default function ZoneOverview({ items }: { items: ZoneOverviewItem[] }) {
   return (
     <div className="rounded-2xl bg-surface p-5 shadow-sm border border-slate-200 h-full">
       <h3 className="text-sm font-bold text-brand-navy mb-4">Zone Overview</h3>
       <ul className="flex flex-col gap-4">
-        {zoneOverview.map((z) => (
+        {items.map((z) => (
           <li key={z.name}>
             <div className="flex items-center justify-between text-sm mb-1.5">
               <span className="font-semibold text-ink">{z.name}</span>

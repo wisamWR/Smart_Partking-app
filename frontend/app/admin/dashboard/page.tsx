@@ -1,16 +1,55 @@
 import { TrendingUp, Percent } from 'lucide-react';
-import { adminStats, adminMeta } from '@/lib/mock/admin';
+import { fetchZones } from '@/lib/api';
+import type { AdminStat, ZoneOverviewItem, BarColor } from '@/lib/mock/admin';
 import AdminStatCard from '@/components/admin/AdminStatCard';
 import OccupancyTrendChart from '@/components/admin/OccupancyTrendChart';
 import ZoneOverview from '@/components/admin/ZoneOverview';
 import RealtimeActivity from '@/components/admin/RealtimeActivity';
 import SystemHealth from '@/components/admin/SystemHealth';
 
+export const dynamic = 'force-dynamic';
+
 function nowLabel() {
-  return 'Thursday • May 28, 05:53 PM';
+  return new Date().toLocaleString('en-US', {
+    weekday: 'long', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
 }
 
-export default function AdminDashboardPage() {
+function barColor(pct: number): BarColor {
+  if (pct >= 80) return 'red';
+  if (pct >= 60) return 'gold';
+  return 'navy';
+}
+
+export default async function AdminDashboardPage() {
+  const zones = await fetchZones();
+
+  const total = zones.reduce((a, z) => a + z.summary.total, 0);
+  const available = zones.reduce((a, z) => a + z.summary.available, 0);
+  const occupied = zones.reduce((a, z) => a + z.summary.occupied, 0);
+  const rate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+  const busiest = [...zones].sort(
+    (a, b) => b.summary.occupancy_rate - a.summary.occupancy_rate,
+  )[0];
+
+  const adminStats: AdminStat[] = [
+    { key: 'total', label: 'Total Slots', value: total.toLocaleString(), icon: 'parking' },
+    { key: 'available', label: 'Available', value: available.toLocaleString(), icon: 'check' },
+    { key: 'occupied', label: 'Occupied', value: occupied.toLocaleString(), icon: 'car' },
+    { key: 'vehicles', label: 'Vehicles Parked', value: occupied.toLocaleString(), badge: 'Real-time', icon: 'signal' },
+  ];
+
+  const adminMeta = {
+    busiestArea: busiest?.name ?? '—',
+    currentRate: `${rate}%`,
+  };
+
+  const zoneItems: ZoneOverviewItem[] = zones.map((z) => {
+    const pct = Math.round(z.summary.occupancy_rate);
+    return { name: z.name, pct, color: barColor(pct) };
+  });
+
   return (
     <div className="p-6 md:p-7 flex flex-col gap-5 max-w-[1400px] mx-auto w-full">
       {/* Header */}
@@ -60,7 +99,7 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-2">
           <OccupancyTrendChart />
         </div>
-        <ZoneOverview />
+        <ZoneOverview items={zoneItems} />
       </section>
 
       {/* Activity + System health */}
