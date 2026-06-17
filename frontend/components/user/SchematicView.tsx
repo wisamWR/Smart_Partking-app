@@ -69,8 +69,8 @@ export default function SchematicView({ zone }: SchematicViewProps) {
             {/* Column id labels row */}
             <div className="overflow-x-auto">
               <div
-                className="grid gap-3"
-                style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(3.5rem, 1fr))` }}
+                className="grid gap-3 justify-start"
+                style={{ gridTemplateColumns: `repeat(${slots.length}, 5.5rem)` }}
               >
                 {slots.map((slot, slotIdx) => (
                   <div key={slot.id} className="flex flex-col">
