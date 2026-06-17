@@ -22,6 +22,7 @@ export interface Slot {
   id: string;                 // e.g. "A-02"
   status: SlotStatus;
   coord?: { x: number; y: number }; // percent position over animated scene
+  roi_polygon?: { x: number; y: number }[]; // normalized 0-1 ROI polygon (Case 1)
 }
 
 export interface Zone {
