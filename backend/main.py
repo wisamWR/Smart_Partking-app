@@ -20,7 +20,17 @@ from backend.models.parking import ParkingSlot
 async def lifespan(app: FastAPI):
     # Startup: Create tables automatically if they do not exist
     Base.metadata.create_all(bind=engine)
-    
+
+    # Seed zones + slots if empty
+    from backend.services.seed import seed_zones_and_slots
+    _seed_db = SessionLocal()
+    try:
+        seed_zones_and_slots(_seed_db)
+    except Exception as _seed_err:
+        print(f"[startup] seed_zones_and_slots skipped: {_seed_err}")
+    finally:
+        _seed_db.close()
+
     # Launch background dummy data generator
     dummy_task = asyncio.create_task(start_dummy_data_generator())
     
@@ -78,17 +88,23 @@ async def websocket_endpoint(websocket: WebSocket):
     # Push the current state of slots immediately to the newly connected client
     try:
         db = SessionLocal()
-        slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
+        from backend.models.zone import Zone
+        from backend.services.derive import zone_summary, is_online
+        from backend.models.device import DeviceStatus
+        zones = db.query(Zone).order_by(Zone.id).all()
+        snapshot = []
+        for z in zones:
+            zslots = db.query(ParkingSlot).filter(ParkingSlot.zone_id == z.id).order_by(ParkingSlot.slot_id).all()
+            dev = db.query(DeviceStatus).filter(DeviceStatus.device_id == z.device_id).first()
+            snapshot.append({
+                "zone_id": z.id,
+                "summary": zone_summary(zslots, z.capacity),
+                "online": is_online(dev.last_seen if dev else None),
+                "slots": [{"id": s.slot_id, "status": s.status} for s in zslots],
+            })
         db.close()
-        
-        initial_payload = {
-            "device_id": "simulated-jetson-nano",
-            "timestamp": datetime.utcnow().isoformat() + "Z",
-            "slots": [
-                {"slot_id": s.slot_id, "status": s.status}
-                for s in slots
-            ]
-        }
+        initial_payload = {"type": "snapshot", "zones": snapshot,
+                           "timestamp": datetime.utcnow().isoformat() + "Z"}
         await websocket.send_json(initial_payload)
         
         # Keep client connection open to receive broadcasts

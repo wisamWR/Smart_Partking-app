@@ -7,6 +7,8 @@ from backend.models.history import ParkingHistory
 from backend.models.device import DeviceStatus
 from backend.schemas.parking import IngestPayloadSchema
 from backend.services.websocket_manager import manager
+from backend.models.zone import Zone
+from backend.services.derive import zone_summary
 from datetime import datetime
 
 router = APIRouter(tags=["Ingestion"])
@@ -74,20 +76,31 @@ async def ingest_device_data(
         dev.exited = payload.counts.exited
     db.commit()
 
-    # Get all active slots to broadcast complete state
-    all_slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
-    
-    # Format broadcast payload
+    # Resolve zone for this device (1 cam = 1 zone)
+    zone = db.query(Zone).filter(Zone.device_id == payload.device_id).first()
+    zone_id = zone.id if zone else payload.device_id
+    zone_slots = (
+        db.query(ParkingSlot).filter(ParkingSlot.zone_id == zone_id)
+        .order_by(ParkingSlot.slot_id).all()
+        if zone else db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
+    )
+    capacity = zone.capacity if zone else len(zone_slots)
+
     broadcast_payload = {
+        "zone_id": zone_id,
         "device_id": payload.device_id,
         "timestamp": timestamp.isoformat() + "Z" if isinstance(timestamp, datetime) else timestamp,
+        "summary": zone_summary(zone_slots, capacity),
         "slots": [
-            {"slot_id": s.slot_id, "status": s.status}
-            for s in all_slots
-        ]
+            {
+                "id": s.slot_id,
+                "status": s.status,
+                **({"coord": {"x": s.coord_x, "y": s.coord_y}} if s.coord_x is not None else {}),
+            }
+            for s in zone_slots
+        ],
     }
-    
-    # Broadcast to all connected clients
+
     await manager.broadcast(broadcast_payload)
     
     return {
