@@ -83,6 +83,8 @@ def seed_zones_and_slots(db: Session) -> None:
     if db.query(Zone).count() > 0:
         return
     now = datetime.utcnow()
+    # Insert all zones first and flush so the FK target rows exist before slots
+    # (Postgres enforces the parking_slots.zone_id FK; SQLite does not).
     for z in ZONE_SEED:
         db.add(Zone(
             id=z["id"], name=z["name"], block=z["block"], icon=z["icon"],
@@ -90,6 +92,8 @@ def seed_zones_and_slots(db: Session) -> None:
             sub_area=z["sub_area"], device_id=z["device_id"],
             camera_slug=z["camera_slug"],
         ))
+    db.flush()
+    for z in ZONE_SEED:
         for slot_id, status, cx, cy in z["slots"]:
             db.add(ParkingSlot(
                 slot_id=slot_id, status=status, zone_id=z["id"],
