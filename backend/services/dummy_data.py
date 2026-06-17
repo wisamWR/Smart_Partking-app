@@ -9,6 +9,17 @@ from backend.models.device import DeviceStatus
 from backend.services.derive import zone_summary
 from backend.services.websocket_manager import manager
 
+# Zones representing real devices (not simulated by the demo generator).
+REAL_DEVICE_ZONE_IDS = {"case-1"}
+
+
+def selectable_zones(db):
+    """Demo-simulatable zones (excludes real-device zones like Case 1)."""
+    return [
+        z for z in db.query(Zone).order_by(Zone.id).all()
+        if z.id not in REAL_DEVICE_ZONE_IDS
+    ]
+
 
 async def start_dummy_data_generator():
     """Simulate Jetson updates per zone every 5s. Seeding is handled at app startup."""
@@ -16,7 +27,7 @@ async def start_dummy_data_generator():
     while True:
         try:
             db = SessionLocal()
-            zones = db.query(Zone).order_by(Zone.id).all()
+            zones = selectable_zones(db)
             if not zones:
                 db.close()
                 await asyncio.sleep(5)
