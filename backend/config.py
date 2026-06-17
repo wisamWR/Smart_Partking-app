@@ -10,8 +10,10 @@ class Settings(BaseSettings):
     API_KEY: str = Field(default="jetson_nano_api_key_secret_2026", description="API Key for Jetson Nano ingestion authorization")
     CORS_ORIGINS: str = Field(default="http://localhost:3000,http://127.0.0.1:3000", description="Comma-separated list of allowed CORS origins")
 
+    # Resolve .env next to this file (backend/.env) so it loads regardless of
+    # the process working directory (uvicorn is typically launched from repo root).
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=os.path.join(os.path.dirname(__file__), ".env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )
