@@ -1,7 +1,6 @@
 import { Plus, Circle, Activity, RefreshCw } from 'lucide-react';
 import { cameras } from '@/lib/mock/monitoring';
 import CameraCard from '@/components/admin/monitoring/CameraCard';
-import LiveTopologyView from '@/components/admin/monitoring/LiveTopologyView';
 import CriticalAlerts from '@/components/admin/monitoring/CriticalAlerts';
 import ActivityStream from '@/components/admin/monitoring/ActivityStream';
 
@@ -47,8 +46,6 @@ export default function AdminMonitoringPage() {
               <span className="text-sm font-semibold">Add New Camera</span>
             </button>
           </section>
-
-          <LiveTopologyView />
         </div>
 
         {/* Right: alerts + activity */}
