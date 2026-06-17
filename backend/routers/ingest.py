@@ -8,8 +8,8 @@ from backend.models.device import DeviceStatus
 from backend.schemas.parking import IngestPayloadSchema
 from backend.services.websocket_manager import manager
 from backend.models.zone import Zone
-from backend.services.derive import zone_summary
-from datetime import datetime
+from backend.services.derive import zone_summary, build_events
+from datetime import datetime, timezone
 
 router = APIRouter(tags=["Ingestion"])
 
@@ -32,19 +32,33 @@ async def ingest_device_data(
     Endpoint to receive real-time parking detection results from camera devices (e.g., Jetson Nano).
     Stores state in DB, logs transitions to history, and broadcasts results via WebSocket.
     """
+    # Normalize to naive UTC so stored timestamps and the "...Z" strings we emit
+    # are consistent regardless of whether the device sent a tz-aware ("Z") time.
     timestamp = payload.timestamp or datetime.utcnow()
-    
+    if timestamp.tzinfo is not None:
+        timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+
+    # Resolve zone for this device (1 cam = 1 zone). Zones are seeded/configured,
+    # not auto-created — an unknown device_id is rejected.
+    zone = db.query(Zone).filter(Zone.device_id == payload.device_id).first()
+    if not zone:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Unknown device_id '{payload.device_id}': no matching zone",
+        )
+
     # Process each ingested slot
     for slot_data in payload.slots:
         slot = db.query(ParkingSlot).filter(ParkingSlot.slot_id == slot_data.slot_id).first()
-        
+
         status_changed = False
         if not slot:
-            # Create a slot configuration dynamic override if slot was not seeded yet
+            # Create the slot under this device's zone if it was not seeded yet
             slot = ParkingSlot(
                 slot_id=slot_data.slot_id,
                 status=slot_data.status,
-                updated_at=timestamp
+                updated_at=timestamp,
+                zone_id=zone.id,
             )
             db.add(slot)
             status_changed = True
@@ -53,7 +67,7 @@ async def ingest_device_data(
                 slot.status = slot_data.status
                 slot.updated_at = timestamp
                 status_changed = True
-                
+
         if status_changed:
             # Record state changes in history logs
             log_entry = ParkingHistory(
@@ -62,8 +76,6 @@ async def ingest_device_data(
                 timestamp=timestamp
             )
             db.add(log_entry)
-            
-    db.commit()
 
     # Upsert device status (cumulative counts as-is)
     dev = db.query(DeviceStatus).filter(DeviceStatus.device_id == payload.device_id).first()
@@ -74,23 +86,28 @@ async def ingest_device_data(
     if payload.counts is not None:
         dev.entered = payload.counts.entered
         dev.exited = payload.counts.exited
+
+    # Single commit keeps slot state, history, and device status consistent.
     db.commit()
 
-    # Resolve zone for this device (1 cam = 1 zone)
-    zone = db.query(Zone).filter(Zone.device_id == payload.device_id).first()
-    zone_id = zone.id if zone else payload.device_id
+    # Build the zone-scoped broadcast (slots + derived summary + recent events)
     zone_slots = (
-        db.query(ParkingSlot).filter(ParkingSlot.zone_id == zone_id)
+        db.query(ParkingSlot).filter(ParkingSlot.zone_id == zone.id)
         .order_by(ParkingSlot.slot_id).all()
-        if zone else db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
     )
-    capacity = zone.capacity if zone else len(zone_slots)
+    slot_ids = [s.slot_id for s in zone_slots]
+    history = (
+        db.query(ParkingHistory)
+        .filter(ParkingHistory.slot_id.in_(slot_ids))
+        .order_by(ParkingHistory.timestamp.asc())
+        .all()
+    )
 
     broadcast_payload = {
-        "zone_id": zone_id,
+        "zone_id": zone.id,
         "device_id": payload.device_id,
-        "timestamp": timestamp.isoformat() + "Z" if isinstance(timestamp, datetime) else timestamp,
-        "summary": zone_summary(zone_slots, capacity),
+        "timestamp": timestamp.isoformat() + "Z",
+        "summary": zone_summary(zone_slots, zone.capacity),
         "slots": [
             {
                 "id": s.slot_id,
@@ -99,6 +116,7 @@ async def ingest_device_data(
             }
             for s in zone_slots
         ],
+        "events": build_events(history, zone.id)[:20],
     }
 
     await manager.broadcast(broadcast_payload)

@@ -24,3 +24,7 @@ def test_broadcast_payload_is_zone_scoped(client, db_session, monkeypatch):
     assert msg["zone_id"] == "gate-1"
     assert "summary" in msg
     assert "slots" in msg
+    assert "events" in msg
+    # Timestamp must be a valid single-Z ISO string (no "+00:00Z")
+    assert msg["timestamp"].endswith("Z")
+    assert "+00:00" not in msg["timestamp"]
