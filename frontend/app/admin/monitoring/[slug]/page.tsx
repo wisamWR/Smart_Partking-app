@@ -6,6 +6,7 @@ import CctvFeed from '@/components/admin/monitoring/detail/CctvFeed';
 import RealtimeStats from '@/components/admin/monitoring/detail/RealtimeStats';
 import LiveTopologyView from '@/components/admin/monitoring/LiveTopologyView';
 import AIActivityStream from '@/components/admin/monitoring/detail/AIActivityStream';
+import CaseLiveView from '@/components/admin/monitoring/detail/CaseLiveView';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,7 @@ export default async function CctvDetailPage({ params }: { params: Promise<{ slu
   const match = zones.find((z) => z.camera_slug === slug);
   if (!match) notFound();
   const zone = await fetchZone(match.id);
+  const hasRoi = zone.slots.some((s) => Array.isArray(s.roi_polygon) && s.roi_polygon.length >= 3);
 
   return (
     <div className="p-6 md:p-7 flex flex-col gap-5 max-w-[1400px] mx-auto w-full">
@@ -45,23 +47,27 @@ export default async function CctvDetailPage({ params }: { params: Promise<{ slu
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-        <div className="lg:col-span-2 flex flex-col gap-5">
-          <CctvFeed
-            name={zone.name}
-            cam={zone.block ?? ''}
-            online={zone.online}
-            occupancyPct={Math.round(zone.summary.occupancy_rate)}
-            vehicles={zone.summary.occupied}
-            lastSync={relTime(zone.last_seen)}
-          />
-          <LiveTopologyView slots={zone.slots} zoneName={zone.name} zoneBlock={zone.block ?? ''} />
+      {hasRoi ? (
+        <CaseLiveView initialZone={zone} />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+          <div className="lg:col-span-2 flex flex-col gap-5">
+            <CctvFeed
+              name={zone.name}
+              cam={zone.block ?? ''}
+              online={zone.online}
+              occupancyPct={Math.round(zone.summary.occupancy_rate)}
+              vehicles={zone.summary.occupied}
+              lastSync={relTime(zone.last_seen)}
+            />
+            <LiveTopologyView slots={zone.slots} zoneName={zone.name} zoneBlock={zone.block ?? ''} />
+          </div>
+          <div className="flex flex-col gap-5">
+            <RealtimeStats summary={zone.summary} />
+            <AIActivityStream events={zone.events} />
+          </div>
         </div>
-        <div className="flex flex-col gap-5">
-          <RealtimeStats summary={zone.summary} />
-          <AIActivityStream events={zone.events} />
-        </div>
-      </div>
+      )}
     </div>
   );
 }
