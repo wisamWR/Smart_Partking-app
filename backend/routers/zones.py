@@ -14,6 +14,8 @@ def _slot_dict(s: ParkingSlot) -> dict:
     out = {"id": s.slot_id, "status": s.status}
     if s.coord_x is not None and s.coord_y is not None:
         out["coord"] = {"x": s.coord_x, "y": s.coord_y}
+    if s.roi_polygon is not None:
+        out["roi_polygon"] = s.roi_polygon
     return out
 
 
