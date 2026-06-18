@@ -62,3 +62,33 @@ def build_events(history_rows, zone_id: str) -> list:
             })
     events.reverse()  # most recent first
     return events
+
+
+def hourly_occupancy(history_rows, total_slots: int) -> list:
+    """Average occupancy rate per hour-of-day from chronological slot-transition history.
+
+    history_rows: iterable ordered oldest->newest, each with .slot_id, .status, .timestamp.
+    Replays transitions to track the currently-occupied slot set; each row contributes
+    one occupancy sample to its hour-of-day bucket. Returns buckets that have data,
+    sorted by hour, as [{"hour": "HH:00", "occupancy": <float, 1 dp>}].
+    Empty history or non-positive total_slots -> [].
+    """
+    if total_slots <= 0:
+        return []
+
+    occupied: set = set()
+    buckets: dict[int, list[float]] = {}
+    for row in history_rows:
+        if row.status == "occupied":
+            occupied.add(row.slot_id)
+        elif row.status == "available":
+            occupied.discard(row.slot_id)
+        rate = len(occupied) / total_slots * 100.0
+        buckets.setdefault(row.timestamp.hour, []).append(rate)
+
+    result = []
+    for hour in sorted(buckets):
+        samples = buckets[hour]
+        avg = sum(samples) / len(samples)
+        result.append({"hour": f"{hour:02d}:00", "occupancy": round(avg, 1)})
+    return result
