@@ -50,10 +50,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware configuration
+# CORS middleware configuration.
+# Allow the configured origins plus any localhost/127.0.0.1 port in dev, so the
+# Next dev server still works when it falls back to 3001/3002/etc.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
