@@ -1,7 +1,6 @@
 const legendItems = [
   { label: 'Available', dotClass: 'bg-brand-navy' },
   { label: 'Occupied', dotClass: 'bg-status-occupied' },
-  { label: 'Reserved', dotClass: 'bg-status-reserved' },
 ] as const;
 
 export default function Legend() {

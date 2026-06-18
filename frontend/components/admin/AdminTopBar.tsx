@@ -1,5 +1,5 @@
-'use client';
-import { Search, Bell, HelpCircle } from 'lucide-react';
+"use client";
+import { Search, Bell, HelpCircle } from "lucide-react";
 
 export default function AdminTopBar() {
   return (
@@ -11,7 +11,8 @@ export default function AdminTopBar() {
           <img
             src="/brand-logo.svg"
             alt="DinusPark"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[240%] max-w-none"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[350%] max-w-none"
+            style={{ left: "65%" }}
           />
         </span>
         <span className="font-bold text-lg leading-none">
@@ -23,7 +24,10 @@ export default function AdminTopBar() {
       {/* Search */}
       <div className="flex-1 max-w-md">
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
+          />
           <input
             type="text"
             placeholder="Search campus parking..."
@@ -34,10 +38,18 @@ export default function AdminTopBar() {
 
       {/* Right actions */}
       <div className="ml-auto flex items-center gap-4">
-        <button type="button" aria-label="Notifications" className="text-ink-muted hover:text-ink transition-colors">
+        <button
+          type="button"
+          aria-label="Notifications"
+          className="text-ink-muted hover:text-ink transition-colors"
+        >
           <Bell size={18} />
         </button>
-        <button type="button" aria-label="Help" className="text-ink-muted hover:text-ink transition-colors">
+        <button
+          type="button"
+          aria-label="Help"
+          className="text-ink-muted hover:text-ink transition-colors"
+        >
           <HelpCircle size={18} />
         </button>
         <div className="flex items-center gap-2.5 pl-4 border-l border-slate-200">
