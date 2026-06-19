@@ -1,4 +1,4 @@
-import { BarColor, ZoneOverviewItem } from '@/lib/mock/admin';
+import type { BarColor, ZoneOverviewItem } from '@/lib/admin-view';
 
 const BAR: Record<BarColor, string> = {
   red: 'bg-red-500',

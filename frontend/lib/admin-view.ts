@@ -23,6 +23,8 @@ export interface AdminStat {
   value: string;
   badge?: string;
   icon: 'parking' | 'check' | 'car' | 'signal';
+  delta?: string;
+  deltaUp?: boolean;
 }
 
 export interface ZoneOverviewItem {

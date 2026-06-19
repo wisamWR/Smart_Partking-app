@@ -1,5 +1,5 @@
 import { SquareParking, CheckCircle2, Car, RadioTower, ArrowUpRight } from 'lucide-react';
-import type { AdminStat } from '@/lib/mock/admin';
+import type { AdminStat } from '@/lib/admin-view';
 
 const ICONS = {
   parking: SquareParking,

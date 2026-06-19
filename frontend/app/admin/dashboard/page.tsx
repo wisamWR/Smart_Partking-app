@@ -1,6 +1,7 @@
 import { TrendingUp, Percent } from 'lucide-react';
 import { fetchZones } from '@/lib/api';
-import type { AdminStat, ZoneOverviewItem, BarColor } from '@/lib/mock/admin';
+import type { AdminStat, ZoneOverviewItem } from '@/lib/admin-view';
+import { barColor, deriveSystemHealth, zoneTotals } from '@/lib/admin-view';
 import AdminStatCard from '@/components/admin/AdminStatCard';
 import OccupancyTrendChart from '@/components/admin/OccupancyTrendChart';
 import ZoneOverview from '@/components/admin/ZoneOverview';
@@ -16,22 +17,12 @@ function nowLabel() {
   });
 }
 
-function barColor(pct: number): BarColor {
-  if (pct >= 80) return 'red';
-  if (pct >= 60) return 'gold';
-  return 'navy';
-}
 
 export default async function AdminDashboardPage() {
   const zones = await fetchZones();
 
-  const total = zones.reduce((a, z) => a + z.summary.total, 0);
-  const available = zones.reduce((a, z) => a + z.summary.available, 0);
-  const occupied = zones.reduce((a, z) => a + z.summary.occupied, 0);
-  const rate = total > 0 ? Math.round((occupied / total) * 100) : 0;
-  const busiest = [...zones].sort(
-    (a, b) => b.summary.occupancy_rate - a.summary.occupancy_rate,
-  )[0];
+  const { total, available, occupied, rate, busiestName } = zoneTotals(zones);
+  const health = deriveSystemHealth(zones);
 
   const adminStats: AdminStat[] = [
     { key: 'total', label: 'Total Slots', value: total.toLocaleString(), icon: 'parking' },
@@ -41,7 +32,7 @@ export default async function AdminDashboardPage() {
   ];
 
   const adminMeta = {
-    busiestArea: busiest?.name ?? '—',
+    busiestArea: busiestName,
     currentRate: `${rate}%`,
   };
 
@@ -107,7 +98,7 @@ export default async function AdminDashboardPage() {
         <div className="lg:col-span-2">
           <RealtimeActivity />
         </div>
-        <SystemHealth />
+        <SystemHealth health={health} />
       </section>
     </div>
   );
