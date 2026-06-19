@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronRight, RefreshCcw, Download } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { fetchZones, fetchZone } from '@/lib/api';
 import CctvFeed from '@/components/admin/monitoring/detail/CctvFeed';
 import RealtimeStats from '@/components/admin/monitoring/detail/RealtimeStats';
@@ -36,14 +36,6 @@ export default async function CctvDetailPage({ params }: { params: Promise<{ slu
             <span className="font-semibold text-brand-navy">{zone.name}</span>
           </nav>
           <h1 className="text-xl font-bold text-brand-navy">CCTV Analysis Detail</h1>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3.5 py-2 text-sm font-semibold text-ink-muted hover:bg-slate-50 transition-colors">
-            <RefreshCcw size={15} /> Switch Camera
-          </button>
-          <button type="button" className="inline-flex items-center gap-2 rounded-lg bg-brand-navy px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-navy-deep transition-colors">
-            <Download size={15} /> Export Footage
-          </button>
         </div>
       </header>
 
