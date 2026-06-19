@@ -8,6 +8,7 @@ from backend.models.parking import ParkingSlot
 from backend.models.user import User
 from backend.routers.auth import get_current_user
 from backend.config import settings
+from backend.services.derive import hourly_occupancy
 from jose import jwt, JWTError
 from datetime import datetime, time
 import io
@@ -96,26 +97,17 @@ def get_occupancy_trends(
     current_user: Annotated[User, Depends(get_current_user)] = None
 ):
     """
-    Calculate average occupancy rates by hour for dashboard chart visualization.
+    Real historical occupancy: average occupancy rate per hour-of-day,
+    computed from ParkingHistory. Sparse until history accumulates.
     Requires administrator credentials.
     """
     total_slots = db.query(ParkingSlot).count()
-    occupied_slots = db.query(ParkingSlot).filter(ParkingSlot.status == "occupied").count()
-    current_rate = (occupied_slots / total_slots * 100.0) if total_slots > 0 else 30.0
-
-    hours = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"]
-    base_occupancies = [20, 45, 80, 65, 75, 90, 50, 15] # Percentages
-    
-    trend_data = []
-    for idx, hour in enumerate(hours):
-        blend_factor = 0.4
-        blended_rate = (base_occupancies[idx] * (1 - blend_factor)) + (current_rate * blend_factor)
-        trend_data.append({
-            "hour": hour,
-            "occupancy": round(min(max(blended_rate, 5.0), 98.0), 1)
-        })
-        
-    return trend_data
+    rows = (
+        db.query(ParkingHistory)
+        .order_by(ParkingHistory.timestamp.asc())
+        .all()
+    )
+    return hourly_occupancy(rows, total_slots)
 
 @router.get("/export")
 def export_history_to_csv(
