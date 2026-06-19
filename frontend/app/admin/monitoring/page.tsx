@@ -1,6 +1,7 @@
-import { Plus, Circle, Activity, RefreshCw } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { fetchZones } from '@/lib/api';
-import type { Camera, CamTone } from '@/lib/mock/monitoring';
+import type { Camera, CamTone } from '@/lib/admin-view';
+import { deriveAlerts } from '@/lib/admin-view';
 import CameraCard from '@/components/admin/monitoring/CameraCard';
 import CriticalAlerts from '@/components/admin/monitoring/CriticalAlerts';
 import ActivityStream from '@/components/admin/monitoring/ActivityStream';
@@ -32,6 +33,7 @@ export default async function AdminMonitoringPage() {
   const zones = await fetchZones();
   const cameras = zones.map(zoneToCamera);
   const onlineCount = cameras.filter((c) => c.status === 'live').length;
+  const alerts = deriveAlerts(zones);
 
   return (
     <div className="p-6 md:p-7 flex flex-col gap-5 max-w-[1400px] mx-auto w-full">
@@ -47,15 +49,6 @@ export default async function AdminMonitoringPage() {
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-slate-200 px-3 py-2 text-xs font-semibold text-ink">
             <Activity size={14} className="text-green-500" /> Cameras Online: {onlineCount}/{cameras.length}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-slate-200 px-3 py-2 text-xs font-semibold text-ink">
-            <RefreshCw size={14} className="text-green-500" /> Server Sync: Active
-          </span>
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-navy px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-navy-deep transition-colors"
-          >
-            <Circle size={12} className="fill-red-500 text-red-500" /> Record All Streams
-          </button>
         </div>
       </header>
 
@@ -66,19 +59,12 @@ export default async function AdminMonitoringPage() {
             {cameras.map((c) => (
               <CameraCard key={c.slug} cam={c} />
             ))}
-            <button
-              type="button"
-              className="rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-2 text-ink-muted hover:border-brand-navy/30 hover:text-brand-navy transition-colors min-h-40"
-            >
-              <Plus size={22} />
-              <span className="text-sm font-semibold">Add New Camera</span>
-            </button>
           </section>
         </div>
 
         {/* Right: alerts + activity */}
         <div className="flex flex-col gap-5">
-          <CriticalAlerts />
+          <CriticalAlerts alerts={alerts} />
           <ActivityStream />
         </div>
       </div>

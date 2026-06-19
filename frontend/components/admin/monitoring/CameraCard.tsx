@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { VideoOff, ScanLine } from 'lucide-react';
-import type { Camera, CamTone } from '@/lib/mock/monitoring';
+import type { Camera, CamTone } from '@/lib/admin-view';
 
 const VALUE_TONE: Record<CamTone, string> = {
   navy: 'text-brand-navy',
