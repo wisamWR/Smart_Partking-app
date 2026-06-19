@@ -25,7 +25,6 @@ export function useReportHistory(opts?: { start?: string; end?: string }) {
     if (start) qs.set('start_date', start);
     if (end) qs.set('end_date', end);
     const url = `${API_BASE_URL}/reports${qs.toString() ? `?${qs.toString()}` : ''}`;
-    setLoading(true);
     fetch(url, { headers: { Authorization: `Bearer ${token || ''}` } })
       .then(async (res) => {
         if (res.status === 401) {

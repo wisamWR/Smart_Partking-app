@@ -17,7 +17,6 @@ export function useOccupancyTrend() {
   useEffect(() => {
     let alive = true;
     const token = localStorage.getItem('admin_token');
-    setLoading(true);
     fetch(`${API_BASE_URL}/reports/trend`, {
       headers: { Authorization: `Bearer ${token || ''}` },
     })
