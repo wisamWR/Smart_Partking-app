@@ -1,7 +1,6 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
-import asyncio
 from datetime import datetime
 
 from backend.config import settings
@@ -13,7 +12,6 @@ from backend.routers.reports import router as reports_router
 from backend.routers.slots import router as slots_router
 from backend.routers.zones import router as zones_router
 from backend.services.websocket_manager import manager
-from backend.services.dummy_data import start_dummy_data_generator
 from backend.models.parking import ParkingSlot
 
 @asynccontextmanager
@@ -21,7 +19,7 @@ async def lifespan(app: FastAPI):
     # Startup: Create tables automatically if they do not exist
     Base.metadata.create_all(bind=engine)
 
-    # Seed zones + slots if empty
+    # Seed zones + slots if empty (Case 1 only — real data, no demo simulator).
     from backend.services.seed import seed_zones_and_slots
     _seed_db = SessionLocal()
     try:
@@ -31,17 +29,7 @@ async def lifespan(app: FastAPI):
     finally:
         _seed_db.close()
 
-    # Launch background dummy data generator
-    dummy_task = asyncio.create_task(start_dummy_data_generator())
-    
     yield
-    
-    # Shutdown: Clean up background tasks
-    dummy_task.cancel()
-    try:
-        await dummy_task
-    except asyncio.CancelledError:
-        pass
 
 app = FastAPI(
     title="Smart Parking Detection API",
