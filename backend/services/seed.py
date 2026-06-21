@@ -39,6 +39,7 @@ ZONE_SEED = [
         "icon": "cpu", "capacity": 18, "lat": -6.9832, "lng": 110.4095,
         "sub_area": "ROI Detection", "device_id": "jetson-case-1",
         "camera_slug": "case-1",
+        "stream_url": "http://192.168.1.27:9090/stream",
         "slots": [(sid, "available", None, None) for sid, _poly in CASE1_ROI],
     },
 ]
@@ -57,6 +58,7 @@ def seed_zones_and_slots(db: Session) -> None:
             capacity=z["capacity"], lat=z["lat"], lng=z["lng"],
             sub_area=z["sub_area"], device_id=z["device_id"],
             camera_slug=z["camera_slug"],
+            stream_url=z.get("stream_url"),
         ))
     db.flush()
     roi_by_id = {sid: [{"x": x, "y": y} for (x, y) in poly] for sid, poly in CASE1_ROI}

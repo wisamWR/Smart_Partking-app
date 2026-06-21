@@ -50,6 +50,7 @@ export interface Camera {
   valueLabel: string;
   tone: CamTone;
   status: 'live' | 'offline';
+  streamUrl: string | null;
 }
 
 // ---- aggregate stats from zones ----

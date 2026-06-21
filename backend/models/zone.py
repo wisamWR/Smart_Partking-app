@@ -15,3 +15,4 @@ class Zone(Base):
     sub_area = Column(String, nullable=True)
     device_id = Column(String, unique=True, index=True, nullable=False)
     camera_slug = Column(String, unique=True, index=True, nullable=True)  # CCTV route slug
+    stream_url = Column(String, nullable=True)  # MJPEG stream URL from edge device

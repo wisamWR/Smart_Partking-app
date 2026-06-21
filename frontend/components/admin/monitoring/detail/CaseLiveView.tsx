@@ -28,7 +28,7 @@ export default function CaseLiveView({ initialZone }: { initialZone: ZoneDetailA
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
       <div className="lg:col-span-2 flex flex-col gap-5">
-        <RoiOverlay slots={zone.slots} imageSrc="/parking/case-1.png" online={zone.online} />
+        <RoiOverlay slots={zone.slots} imageSrc={zone.stream_url || ""} online={zone.online} />
       </div>
       <div className="flex flex-col gap-5">
         <RealtimeStats summary={zone.summary} />

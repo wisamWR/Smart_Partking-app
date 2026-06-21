@@ -51,6 +51,7 @@ export default async function CctvDetailPage({ params }: { params: Promise<{ slu
               occupancyPct={Math.round(zone.summary.occupancy_rate)}
               vehicles={zone.summary.occupied}
               lastSync={relTime(zone.last_seen)}
+              streamUrl={zone.stream_url}
             />
             <LiveTopologyView slots={zone.slots} zoneName={zone.name} zoneBlock={zone.block ?? ''} />
           </div>

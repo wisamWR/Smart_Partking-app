@@ -11,6 +11,7 @@ const VALUE_TONE: Record<CamTone, string> = {
 
 export default function CameraCard({ cam }: { cam: Camera }) {
   const offline = cam.status === 'offline';
+  const hasStream = !!cam.streamUrl;
 
   return (
     <Link
@@ -30,14 +31,22 @@ export default function CameraCard({ cam }: { cam: Camera }) {
           </div>
         ) : (
           <>
-            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+            {/* Live MJPEG stream or placeholder */}
+            {hasStream && (
+              <img
+                src={cam.streamUrl!}
+                alt={`Live feed — ${cam.name}`}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
+            <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded bg-red-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
               <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
               LIVE
             </span>
-            <span className="absolute right-2 top-2 rounded bg-black/40 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">
+            <span className="absolute right-2 top-2 z-10 rounded bg-black/40 px-1.5 py-0.5 text-[9px] font-semibold text-white/90">
               {cam.cam}
             </span>
-            <ScanLine size={26} className="absolute inset-0 m-auto text-white/15" />
+            {!hasStream && <ScanLine size={26} className="absolute inset-0 m-auto text-white/15" />}
           </>
         )}
       </div>

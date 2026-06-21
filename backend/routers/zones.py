@@ -32,6 +32,7 @@ def _zone_base(z: Zone, slots, dev: DeviceStatus | None) -> dict:
         "sub_area": z.sub_area,
         "device_id": z.device_id,
         "camera_slug": z.camera_slug,
+        "stream_url": z.stream_url,
         "online": is_online(last_seen),
         "last_seen": last_seen.isoformat() + "Z" if last_seen else None,
         "summary": zone_summary(slots, z.capacity),

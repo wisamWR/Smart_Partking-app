@@ -19,6 +19,20 @@ async def lifespan(app: FastAPI):
     # Startup: Create tables automatically if they do not exist
     Base.metadata.create_all(bind=engine)
 
+    # Lightweight migration: add columns that may be missing in older DBs.
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    if "zones" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("zones")}
+        if "stream_url" not in cols:
+            with engine.connect() as conn:
+                conn.execute(text("ALTER TABLE zones ADD COLUMN stream_url TEXT"))
+                # Backfill stream_url for existing case-1 zone
+                conn.execute(text(
+                    "UPDATE zones SET stream_url = 'http://192.168.1.27:9090/stream' WHERE id = 'case-1'"
+                ))
+                conn.commit()
+
     # Seed zones + slots if empty (Case 1 only — real data, no demo simulator).
     from backend.services.seed import seed_zones_and_slots
     _seed_db = SessionLocal()

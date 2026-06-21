@@ -26,6 +26,7 @@ function zoneToCamera(z: Awaited<ReturnType<typeof fetchZones>>[number]): Camera
     valueLabel: z.online ? 'Occupancy' : 'Offline',
     tone,
     status: z.online ? 'live' : 'offline',
+    streamUrl: z.stream_url ?? null,
   };
 }
 

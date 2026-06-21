@@ -72,6 +72,7 @@ export interface ZoneApi {
   sub_area: string | null;
   device_id: string;
   camera_slug: string | null;
+  stream_url: string | null;
   online: boolean;
   last_seen: string | null;
   summary: ZoneSummaryApi;
