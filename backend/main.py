@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
                 conn.execute(text("ALTER TABLE zones ADD COLUMN stream_url TEXT"))
                 # Backfill stream_url for existing case-1 zone
                 conn.execute(text(
-                    "UPDATE zones SET stream_url = 'http://192.168.1.27:9090/stream' WHERE id = 'case-1'"
+                    "UPDATE zones SET stream_url = 'http://192.168.55.10:9090/stream' WHERE id = 'case-1'"
                 ))
                 conn.commit()
 

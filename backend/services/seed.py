@@ -39,7 +39,7 @@ ZONE_SEED = [
         "icon": "cpu", "capacity": 18, "lat": -6.9832, "lng": 110.4095,
         "sub_area": "ROI Detection", "device_id": "jetson-case-1",
         "camera_slug": "case-1",
-        "stream_url": "http://192.168.1.27:9090/stream",
+        "stream_url": "http://192.168.55.10:9090/stream",
         "slots": [(sid, "available", None, None) for sid, _poly in CASE1_ROI],
     },
 ]
