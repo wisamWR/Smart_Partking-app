@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Eye, FileText, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Eye, FileText, FlaskConical, Settings, LogOut } from 'lucide-react';
 
 const NAV = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/monitoring', label: 'Live Monitoring', icon: Eye },
   { href: '/admin/reports', label: 'Reports', icon: FileText },
+  { href: '/admin/testing', label: 'Testing', icon: FlaskConical },
 ];
 
 export default function AdminSidebar() {
