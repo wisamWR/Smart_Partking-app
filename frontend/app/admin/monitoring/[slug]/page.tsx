@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
 import { fetchZones, fetchZone } from '@/lib/api';
 import CctvFeed from '@/components/admin/monitoring/detail/CctvFeed';
@@ -23,6 +23,8 @@ export default async function CctvDetailPage({ params }: { params: Promise<{ slu
   const zones = await fetchZones();
   const match = zones.find((z) => z.camera_slug === slug);
   if (!match) notFound();
+  // Offline cameras have no live feed to analyze — send back to the monitoring center.
+  if (!match.online) redirect('/admin/monitoring?offline=' + encodeURIComponent(match.name));
   const zone = await fetchZone(match.id);
   const hasRoi = zone.slots.some((s) => Array.isArray(s.roi_polygon) && s.roi_polygon.length >= 3);
 

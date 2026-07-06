@@ -1,3 +1,6 @@
+'use client';
+
+import { useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { VideoOff, ScanLine } from 'lucide-react';
 import type { Camera, CamTone } from '@/lib/admin-view';
@@ -13,11 +16,18 @@ export default function CameraCard({ cam }: { cam: Camera }) {
   const offline = cam.status === 'offline';
   const hasStream = !!cam.streamUrl;
 
-  return (
-    <Link
-      href={`/admin/monitoring/${cam.slug}`}
-      className="block rounded-2xl bg-surface p-2.5 shadow-sm border border-slate-200 hover:border-brand-navy/30 hover:shadow transition-all"
-    >
+  const [showToast, setShowToast] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Offline cameras must not open the analysis detail — block nav, flash a notice.
+  const handleOfflineClick = useCallback(() => {
+    setShowToast(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setShowToast(false), 2800);
+  }, []);
+
+  const inner = (
+    <>
       {/* Feed thumbnail */}
       <div
         className={`relative aspect-video rounded-lg overflow-hidden ${
@@ -62,6 +72,44 @@ export default function CameraCard({ cam }: { cam: Camera }) {
           <p className="text-[9px] font-semibold uppercase tracking-wide text-ink-faint">{cam.valueLabel}</p>
         </div>
       </div>
+    </>
+  );
+
+  const shell =
+    'block w-full text-left rounded-2xl bg-surface p-2.5 shadow-sm border border-slate-200 transition-all';
+
+  // Offline: not a link. Button blocks navigation and surfaces an offline notice.
+  if (offline) {
+    return (
+      <div className="relative">
+        <button
+          type="button"
+          onClick={handleOfflineClick}
+          aria-disabled="true"
+          className={`${shell} cursor-not-allowed hover:border-slate-300`}
+        >
+          {inner}
+        </button>
+        {showToast && (
+          <div
+            role="alert"
+            className="absolute inset-x-2 bottom-2 z-20 flex items-center gap-2 rounded-lg bg-slate-900/95 px-3 py-2 text-xs font-semibold text-white shadow-lg"
+          >
+            <VideoOff size={14} className="shrink-0 text-red-400" />
+            <span>Parkiran sedang offline — analisis CCTV tidak tersedia.</span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Online: original link behavior, unchanged.
+  return (
+    <Link
+      href={`/admin/monitoring/${cam.slug}`}
+      className={`${shell} hover:border-brand-navy/30 hover:shadow`}
+    >
+      {inner}
     </Link>
   );
 }
