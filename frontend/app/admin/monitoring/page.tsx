@@ -1,11 +1,41 @@
-import { Plus, Circle, Activity, RefreshCw } from 'lucide-react';
-import { cameras } from '@/lib/mock/monitoring';
+import { Activity } from 'lucide-react';
+import { fetchZones } from '@/lib/api';
+import type { Camera, CamTone } from '@/lib/admin-view';
+import { deriveAlerts } from '@/lib/admin-view';
 import CameraCard from '@/components/admin/monitoring/CameraCard';
-import LiveTopologyView from '@/components/admin/monitoring/LiveTopologyView';
 import CriticalAlerts from '@/components/admin/monitoring/CriticalAlerts';
 import ActivityStream from '@/components/admin/monitoring/ActivityStream';
 
-export default function AdminMonitoringPage() {
+export const dynamic = 'force-dynamic';
+
+// Derive a CameraCard view-model from a real zone (same source as the user dashboard).
+function zoneToCamera(z: Awaited<ReturnType<typeof fetchZones>>[number]): Camera {
+  const rate = Math.round(z.summary.occupancy_rate);
+  let tone: CamTone = 'navy';
+  if (!z.online) tone = 'gray';
+  else if (rate >= 90) tone = 'red';
+  else if (rate <= 40) tone = 'green';
+  return {
+    slug: z.camera_slug ?? z.id,
+    name: z.name,
+    cam: z.block ?? z.sub_area ?? '',
+    metric: z.online
+      ? `${z.summary.occupied}/${z.summary.total} occupied`
+      : 'Waiting for device…',
+    value: z.online ? `${rate}%` : '--',
+    valueLabel: z.online ? 'Occupancy' : 'Offline',
+    tone,
+    status: z.online ? 'live' : 'offline',
+    streamUrl: z.stream_url ?? null,
+  };
+}
+
+export default async function AdminMonitoringPage() {
+  const zones = await fetchZones();
+  const cameras = zones.map(zoneToCamera);
+  const onlineCount = cameras.filter((c) => c.status === 'live').length;
+  const alerts = deriveAlerts(zones);
+
   return (
     <div className="p-6 md:p-7 flex flex-col gap-5 max-w-[1400px] mx-auto w-full">
       {/* Header */}
@@ -18,17 +48,8 @@ export default function AdminMonitoringPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-slate-200 px-3 py-2 text-xs font-semibold text-ink">
-            <Activity size={14} className="text-green-500" /> System Health: 100%
+            <Activity size={14} className="text-green-500" /> Cameras Online: {onlineCount}/{cameras.length}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface border border-slate-200 px-3 py-2 text-xs font-semibold text-ink">
-            <RefreshCw size={14} className="text-green-500" /> Server Sync: Active
-          </span>
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-navy px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-navy-deep transition-colors"
-          >
-            <Circle size={12} className="fill-red-500 text-red-500" /> Record All Streams
-          </button>
         </div>
       </header>
 
@@ -37,23 +58,14 @@ export default function AdminMonitoringPage() {
         <div className="xl:col-span-2 flex flex-col gap-5">
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {cameras.map((c) => (
-              <CameraCard key={c.name} cam={c} />
+              <CameraCard key={c.slug} cam={c} />
             ))}
-            <button
-              type="button"
-              className="rounded-2xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center gap-2 text-ink-muted hover:border-brand-navy/30 hover:text-brand-navy transition-colors min-h-40"
-            >
-              <Plus size={22} />
-              <span className="text-sm font-semibold">Add New Camera</span>
-            </button>
           </section>
-
-          <LiveTopologyView />
         </div>
 
         {/* Right: alerts + activity */}
         <div className="flex flex-col gap-5">
-          <CriticalAlerts />
+          <CriticalAlerts alerts={alerts} />
           <ActivityStream />
         </div>
       </div>

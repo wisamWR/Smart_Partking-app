@@ -5,11 +5,35 @@ interface SchematicViewProps {
   zone: Zone;
 }
 
+// Left→right order value: use ROI polygon centroid x when present (so the grid
+// mirrors the real camera layout), else fall back to the slot number.
+function orderX(s: Slot): number {
+  if (s.roi_polygon && s.roi_polygon.length) {
+    return s.roi_polygon.reduce((a, p) => a + p.x, 0) / s.roi_polygon.length;
+  }
+  const n = parseInt(s.id.replace(/\D/g, ''), 10) || 0;
+  return 100 - n;
+}
+
 /**
- * Groups slots by the leading letter of their id (e.g. "A" from "A-02").
- * Returns a Map preserving insertion order (sorted by id so groups are stable).
+ * Groups slots into display rows.
+ * - ROI cases (ids like "S1".."S18"): two rows — S8+ on top, S1–S7 on the
+ *   bottom — matching the physical lot (ROI file order). Each row is ordered
+ *   left→right by ROI x.
+ * - Other zones: grouped by the leading letter of their id (e.g. "A" from "A-02").
  */
 function groupSlotsByRow(slots: Slot[]): Map<string, Slot[]> {
+  const isRoiCase = slots.length > 0 && slots.every((s) => /^S\d+$/.test(s.id));
+  if (isRoiCase) {
+    const num = (s: Slot) => parseInt(s.id.slice(1), 10);
+    const top = slots.filter((s) => num(s) >= 8).sort((a, b) => orderX(a) - orderX(b));
+    const bottom = slots.filter((s) => num(s) < 8).sort((a, b) => orderX(a) - orderX(b));
+    const groups = new Map<string, Slot[]>();
+    groups.set('top', top); // rendered first = top row
+    groups.set('bottom', bottom);
+    return groups;
+  }
+
   const sorted = [...slots].sort((a, b) => a.id.localeCompare(b.id));
   const groups = new Map<string, Slot[]>();
   for (const slot of sorted) {
@@ -45,20 +69,14 @@ export default function SchematicView({ zone }: SchematicViewProps) {
             {/* Column id labels row */}
             <div className="overflow-x-auto">
               <div
-                className="grid gap-3"
-                style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(3.5rem, 1fr))` }}
+                className="grid gap-3 justify-start"
+                style={{ gridTemplateColumns: `repeat(${slots.length}, 5.5rem)` }}
               >
                 {slots.map((slot, slotIdx) => (
                   <div key={slot.id} className="flex flex-col">
                     {/* Label above card */}
-                    <span
-                      className={`text-xs font-semibold text-center mb-1 ${
-                        slot.status === 'reserved'
-                          ? 'text-brand-gold'
-                          : 'text-brand-navy'
-                      }`}
-                    >
-                      {slot.status === 'reserved' ? 'RESERVED' : slot.id}
+                    <span className="text-xs font-semibold text-center mb-1 text-brand-navy">
+                      {slot.id}
                     </span>
 
                     {/* Slot card */}

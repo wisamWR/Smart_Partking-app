@@ -1,6 +1,7 @@
 'use client';
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, useCallback } from 'react';
 import { Zone } from '@/types/parking';
+import { useLiveZones } from '@/lib/use-live-zones';
 
 interface ZoneCtx {
   zones: Zone[];
@@ -11,8 +12,11 @@ interface ZoneCtx {
 
 const ZoneContext = createContext<ZoneCtx | null>(null);
 
-export function ZoneProvider({ zones, children }: { zones: Zone[]; children: ReactNode }) {
-  const [activeZoneId, setActiveZoneId] = useState(zones[0].id);
+export function ZoneProvider({ zones: initial, children }: { zones: Zone[]; children: ReactNode }) {
+  const [zones, setZones] = useState<Zone[]>(initial);
+  const [activeZoneId, setActiveZoneId] = useState(initial[0]?.id ?? '');
+  const update = useCallback((fn: (prev: Zone[]) => Zone[]) => setZones(fn), []);
+  useLiveZones(update);
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
   return (
     <ZoneContext.Provider value={{ zones, activeZoneId, setActiveZoneId, activeZone }}>

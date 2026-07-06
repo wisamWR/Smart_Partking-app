@@ -1,5 +1,5 @@
-import { Car, Percent, Clock, Activity, ArrowUpRight, ArrowDownRight } from 'lucide-react';
-import type { ReportStat } from '@/lib/mock/reports';
+import { Car, Percent, Clock, Activity } from 'lucide-react';
+import type { ReportStat } from '@/lib/admin-view';
 
 const ICONS = { vehicles: Car, rate: Percent, peak: Clock, sessions: Activity } as const;
 
@@ -18,16 +18,6 @@ export default function ReportStatCard({ stat }: { stat: ReportStat }) {
         <span className={`inline-flex rounded-xl p-2 ${ICON_TONE[stat.icon]}`}>
           <Icon size={18} />
         </span>
-        {stat.delta && (
-          <span
-            className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${
-              stat.up ? 'bg-green-50 text-green-600' : 'bg-rose-50 text-rose-500'
-            }`}
-          >
-            {stat.up ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
-            {stat.delta}
-          </span>
-        )}
         {stat.badge && (
           <span
             className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${

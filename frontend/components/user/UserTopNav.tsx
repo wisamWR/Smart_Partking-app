@@ -19,7 +19,8 @@ export default function UserTopNav() {
           <img
             src="/brand-logo.svg"
             alt="DinusPark logo"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260%] max-w-none"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[350%] max-w-none"
+            style={{ left: '65%' }}
           />
         </span>
         <span className="font-bold text-lg leading-none">

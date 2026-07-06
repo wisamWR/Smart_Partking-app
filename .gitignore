@@ -55,3 +55,8 @@ coverage.*
 
 # Optional: backend migration / local artifacts
 alembic/versions/*.pyc
+
+.claude/
+.code-review-graph/
+
+docs/superpowers/

@@ -1,3 +1,5 @@
+import type { ZoneApi, ZoneDetailApi } from '@/types/parking';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
 export async function fetchParkingStatus() {
@@ -13,4 +15,16 @@ export async function fetchParkingStatus() {
     console.error('Error fetching parking status:', error);
     throw error;
   }
+}
+
+export async function fetchZones(): Promise<ZoneApi[]> {
+  const res = await fetch(`${API_BASE_URL}/zones`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Failed to fetch zones: ${res.statusText}`);
+  return res.json();
+}
+
+export async function fetchZone(id: string): Promise<ZoneDetailApi> {
+  const res = await fetch(`${API_BASE_URL}/zones/${id}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Failed to fetch zone ${id}: ${res.statusText}`);
+  return res.json();
 }

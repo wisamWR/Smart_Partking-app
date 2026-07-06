@@ -1,20 +1,15 @@
 'use client';
 
-import { useState } from 'react';
 import { Filter } from 'lucide-react';
 import { Zone } from '@/types/parking';
-import ViewToggle, { ViewMode } from '@/components/user/ViewToggle';
 import Legend from '@/components/user/Legend';
 import SchematicView from '@/components/user/SchematicView';
-import AnimatedView from '@/components/user/AnimatedView';
 
 interface ParkingPanelProps {
   zone: Zone;
 }
 
 export default function ParkingPanel({ zone }: ParkingPanelProps) {
-  const [mode, setMode] = useState<ViewMode>('schematic');
-
   return (
     <div className="bg-surface rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm">
       {/* Header row */}
@@ -27,9 +22,8 @@ export default function ParkingPanel({ zone }: ParkingPanelProps) {
           <p className="text-sm text-ink-muted">Real-time floor visualization</p>
         </div>
 
-        {/* RIGHT: toggle + filter button */}
+        {/* RIGHT: filter button */}
         <div className="flex items-center gap-3">
-          <ViewToggle mode={mode} onChange={setMode} />
           <button
             type="button"
             title="Coming soon"
@@ -46,13 +40,9 @@ export default function ParkingPanel({ zone }: ParkingPanelProps) {
         <Legend />
       </div>
 
-      {/* Visualization body */}
+      {/* Visualization body — schematic floor layout from real slot/ROI data */}
       <div className="mt-4">
-        {mode === 'schematic' ? (
-          <SchematicView zone={zone} />
-        ) : (
-          <AnimatedView zone={zone} />
-        )}
+        <SchematicView zone={zone} />
       </div>
     </div>
   );

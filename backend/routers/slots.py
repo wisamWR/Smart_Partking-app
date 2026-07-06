@@ -7,6 +7,7 @@ from backend.models.user import User
 from backend.routers.auth import get_current_user
 from backend.schemas.parking import ParkingSlotResponse, ParkingSlotBase
 from backend.services.websocket_manager import manager
+from backend.services.snapshot import build_snapshot
 from datetime import datetime
 
 router = APIRouter(prefix="/api/slots", tags=["Slots Management"])
@@ -50,15 +51,10 @@ async def create_new_slot(
     db.add(log)
     db.commit()
     db.refresh(slot)
-    
-    # Broadcast updated structure to everyone
-    all_slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
-    await manager.broadcast({
-        "device_id": "admin-portal-override",
-        "timestamp": timestamp.isoformat() + "Z",
-        "slots": [{"slot_id": s.slot_id, "status": s.status} for s in all_slots]
-    })
-    
+
+    # Broadcast the full zone-scoped snapshot so the user preview updates live.
+    await manager.broadcast(build_snapshot(db))
+
     return slot
 
 @router.put("/{slot_id}", response_model=ParkingSlotResponse)
@@ -107,15 +103,10 @@ async def update_slot(
         
     db.commit()
     db.refresh(slot)
-    
-    # Broadcast updated structure to everyone
-    all_slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
-    await manager.broadcast({
-        "device_id": "admin-portal-override",
-        "timestamp": timestamp.isoformat() + "Z",
-        "slots": [{"slot_id": s.slot_id, "status": s.status} for s in all_slots]
-    })
-    
+
+    # Broadcast the full zone-scoped snapshot so the user preview updates live.
+    await manager.broadcast(build_snapshot(db))
+
     return slot
 
 @router.delete("/{slot_id}", status_code=status.HTTP_200_OK)
@@ -131,15 +122,8 @@ async def delete_slot(
         
     db.delete(slot)
     db.commit()
-    
-    timestamp = datetime.utcnow()
-    
-    # Broadcast updated structure to everyone
-    all_slots = db.query(ParkingSlot).order_by(ParkingSlot.slot_id).all()
-    await manager.broadcast({
-        "device_id": "admin-portal-override",
-        "timestamp": timestamp.isoformat() + "Z",
-        "slots": [{"slot_id": s.slot_id, "status": s.status} for s in all_slots]
-    })
-    
+
+    # Broadcast the full zone-scoped snapshot so the user preview updates live.
+    await manager.broadcast(build_snapshot(db))
+
     return {"message": f"Slot {slot_id} berhasil dihapus"}

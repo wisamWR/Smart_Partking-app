@@ -1,38 +1,37 @@
 import { LogIn, Car, CheckCircle2 } from 'lucide-react';
-import { aiActivity, AIActivity } from '@/lib/mock/monitoring';
+import type { ActivityEvent } from '@/types/parking';
 
-const ICONS: Record<AIActivity['icon'], typeof LogIn> = {
-  enter: LogIn,
-  slot: Car,
-  ok: CheckCircle2,
-};
+const ICON_FOR = (t: ActivityEvent['type']) =>
+  t === 'slot_occupied' ? Car : t === 'slot_freed' ? LogIn : CheckCircle2;
+const TONE_FOR = (t: ActivityEvent['type']) =>
+  t === 'slot_occupied' ? 'bg-brand-gold/15 text-brand-gold'
+  : t === 'slot_freed' ? 'bg-blue-50 text-blue-600'
+  : 'bg-green-50 text-green-600';
 
-const TONE: Record<AIActivity['icon'], string> = {
-  enter: 'bg-blue-50 text-blue-600',
-  slot: 'bg-brand-gold/15 text-brand-gold',
-  ok: 'bg-green-50 text-green-600',
-};
-
-export default function AIActivityStream() {
+export default function AIActivityStream({ events }: { events: ActivityEvent[] }) {
   return (
     <div className="rounded-2xl bg-surface p-5 shadow-sm border border-slate-200">
       <h3 className="text-base font-bold text-ink mb-4">AI Activity Stream</h3>
-      <ul className="flex flex-col gap-4">
-        {aiActivity.map((a, i) => {
-          const Icon = ICONS[a.icon];
-          return (
-            <li key={i} className="flex gap-3">
-              <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${TONE[a.icon]}`}>
-                <Icon size={15} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-ink">{a.title}</p>
-                <p className="text-xs text-ink-muted">{a.meta}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {events.length === 0 ? (
+        <p className="text-xs text-ink-muted">No recent activity.</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {events.map((e, i) => {
+            const Icon = ICON_FOR(e.type);
+            return (
+              <li key={i} className="flex gap-3">
+                <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${TONE_FOR(e.type)}`}>
+                  <Icon size={15} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-ink">{e.message}</p>
+                  <p className="text-xs text-ink-muted">{new Date(e.timestamp).toLocaleTimeString()}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

@@ -20,10 +20,15 @@ class IngestSlotPayload(BaseModel):
     slot_id: str
     status: str
 
+class IngestCounts(BaseModel):
+    entered: int = 0
+    exited: int = 0
+
 class IngestPayloadSchema(BaseModel):
     device_id: str = Field(..., description="Unique identifier of the detection device")
     timestamp: datetime = Field(..., description="Timestamp of when detection occurred")
     slots: List[IngestSlotPayload] = Field(..., description="List of slots with updated status")
+    counts: IngestCounts | None = None
 
 class ParkingSummaryResponse(BaseModel):
     total_slots: int
