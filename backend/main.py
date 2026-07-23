@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
                 ))
                 conn.commit()
 
-    # Seed zones + slots if empty (Case 1 only — real data, no demo simulator).
+    # Seed zones + slots if empty (Case 1 only - real data, no demo simulator).
     from backend.services.seed import seed_zones_and_slots
     _seed_db = SessionLocal()
     try:

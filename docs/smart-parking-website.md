@@ -1,8 +1,8 @@
-# Smart Parking Detection — Website System Description
+# Smart Parking Detection - Website System Description
 
 ## Gambaran Umum
 
-Website Smart Parking Detection adalah sistem berbasis web yang menampilkan informasi ketersediaan slot parkir secara real-time. Website ini dirancang sebagai antarmuka utama yang menghubungkan output sistem deteksi dari perangkat Jetson Nano dengan pengguna akhir — baik publik maupun pengelola parkiran.
+Website Smart Parking Detection adalah sistem berbasis web yang menampilkan informasi ketersediaan slot parkir secara real-time. Website ini dirancang sebagai antarmuka utama yang menghubungkan output sistem deteksi dari perangkat Jetson Nano dengan pengguna akhir - baik publik maupun pengelola parkiran.
 
 Website ini berfungsi sebagai **presentation layer** dari keseluruhan sistem. Seluruh proses inferensi dan deteksi dijalankan sepenuhnya di sisi perangkat (Jetson Nano), sementara website hanya menerima output berupa status slot parkir, menyimpannya, dan menampilkannya kepada pengguna dalam bentuk yang informatif dan mudah dipahami.
 
@@ -39,74 +39,85 @@ Website ini berfungsi sebagai **presentation layer** dari keseluruhan sistem. Se
 ## Tech Stack
 
 ### Frontend
-| Teknologi | Versi | Fungsi |
-|---|---|---|
-| Next.js | 14+ | Framework React untuk routing, SSR, dan halaman publik + admin |
-| React | 18+ | Library UI utama |
-| Tailwind CSS | 3+ | Styling dan desain komponen |
-| shadcn/ui | Latest | Komponen UI siap pakai (card, table, badge, dsb.) |
-| Recharts | Latest | Visualisasi data dan grafik laporan |
-| Socket.IO Client | Latest | Koneksi real-time ke backend untuk update status slot |
+
+| Teknologi        | Versi  | Fungsi                                                         |
+| ---------------- | ------ | -------------------------------------------------------------- |
+| Next.js          | 14+    | Framework React untuk routing, SSR, dan halaman publik + admin |
+| React            | 18+    | Library UI utama                                               |
+| Tailwind CSS     | 3+     | Styling dan desain komponen                                    |
+| shadcn/ui        | Latest | Komponen UI siap pakai (card, table, badge, dsb.)              |
+| Recharts         | Latest | Visualisasi data dan grafik laporan                            |
+| Socket.IO Client | Latest | Koneksi real-time ke backend untuk update status slot          |
 
 ### Backend
-| Teknologi | Versi | Fungsi |
-|---|---|---|
-| Python | 3.10+ | Bahasa utama backend |
-| FastAPI | Latest | Framework API utama, performa tinggi, async-ready |
-| WebSocket (via FastAPI) | — | Push update real-time ke frontend |
-| Uvicorn | Latest | ASGI server untuk menjalankan FastAPI |
-| SQLAlchemy | 2.0+ | ORM untuk interaksi dengan database |
-| Alembic | Latest | Migrasi database |
-| Pydantic | v2 | Validasi data dan schema API |
+
+| Teknologi               | Versi  | Fungsi                                            |
+| ----------------------- | ------ | ------------------------------------------------- |
+| Python                  | 3.10+  | Bahasa utama backend                              |
+| FastAPI                 | Latest | Framework API utama, performa tinggi, async-ready |
+| WebSocket (via FastAPI) | -      | Push update real-time ke frontend                 |
+| Uvicorn                 | Latest | ASGI server untuk menjalankan FastAPI             |
+| SQLAlchemy              | 2.0+   | ORM untuk interaksi dengan database               |
+| Alembic                 | Latest | Migrasi database                                  |
+| Pydantic                | v2     | Validasi data dan schema API                      |
 
 ### Database
-| Teknologi | Fungsi |
-|---|---|
+
+| Teknologi  | Fungsi                                                            |
+| ---------- | ----------------------------------------------------------------- |
 | PostgreSQL | Database utama untuk menyimpan data slot, histori, dan akun admin |
 
 ### Keamanan & Autentikasi
-| Teknologi | Fungsi |
-|---|---|
-| JWT (JSON Web Token) | Autentikasi sesi admin |
-| API Key | Autentikasi perangkat Jetson Nano saat mengirim data ke backend |
-| bcrypt | Hashing password akun admin |
+
+| Teknologi            | Fungsi                                                          |
+| -------------------- | --------------------------------------------------------------- |
+| JWT (JSON Web Token) | Autentikasi sesi admin                                          |
+| API Key              | Autentikasi perangkat Jetson Nano saat mengirim data ke backend |
+| bcrypt               | Hashing password akun admin                                     |
 
 ---
 
 ## Struktur Halaman
 
-### Sisi Publik (User — tanpa login)
+### Sisi Publik (User - tanpa login)
 
-#### 1. Halaman Utama — Ketersediaan Parkir (`/`)
+#### 1. Halaman Utama - Ketersediaan Parkir (`/`)
+
 Halaman utama yang dapat diakses siapa saja. Menampilkan:
-- **Peta/grid visual slot parkir** — representasi visual seluruh slot dengan warna berbeda berdasarkan status (tersedia / terisi)
-- **Ringkasan kapasitas** — total slot, slot tersedia, slot terisi dalam bentuk angka dan persentase
-- **Indikator status real-time** — update otomatis via WebSocket tanpa perlu refresh halaman
-- **Timestamp terakhir update** — menampilkan waktu terakhir data diperbarui dari perangkat
+
+- **Peta/grid visual slot parkir** - representasi visual seluruh slot dengan warna berbeda berdasarkan status (tersedia / terisi)
+- **Ringkasan kapasitas** - total slot, slot tersedia, slot terisi dalam bentuk angka dan persentase
+- **Indikator status real-time** - update otomatis via WebSocket tanpa perlu refresh halaman
+- **Timestamp terakhir update** - menampilkan waktu terakhir data diperbarui dari perangkat
 
 ---
 
-### Sisi Manajemen (Admin — wajib login)
+### Sisi Manajemen (Admin - wajib login)
 
 #### 2. Halaman Login Admin (`/admin/login`)
+
 - Form login dengan email dan password
 - Validasi sesi menggunakan JWT
 - Redirect otomatis ke dashboard setelah login berhasil
 
 #### 3. Dashboard Monitoring (`/admin/dashboard`)
+
 Halaman utama admin setelah login. Menampilkan:
-- **Overview real-time** — status semua slot parkir identik dengan halaman publik namun dengan tambahan informasi teknis
-- **Statistik hari ini** — total kendaraan masuk, rata-rata durasi parkir, jam tersibuk
-- **Grafik okupansi harian** — chart yang menampilkan fluktuasi penggunaan slot sepanjang hari
-- **Status koneksi perangkat** — indikator apakah Jetson Nano sedang aktif mengirim data atau tidak
+
+- **Overview real-time** - status semua slot parkir identik dengan halaman publik namun dengan tambahan informasi teknis
+- **Statistik hari ini** - total kendaraan masuk, rata-rata durasi parkir, jam tersibuk
+- **Grafik okupansi harian** - chart yang menampilkan fluktuasi penggunaan slot sepanjang hari
+- **Status koneksi perangkat** - indikator apakah Jetson Nano sedang aktif mengirim data atau tidak
 
 #### 4. Halaman Laporan (`/admin/reports`)
-- **Filter rentang waktu** — pilih tanggal mulai dan akhir untuk laporan
-- **Tabel data historis** — daftar lengkap log penggunaan slot parkir berdasarkan waktu
-- **Grafik tren** — visualisasi tren penggunaan mingguan dan bulanan
-- **Export laporan** — unduh data dalam format CSV
+
+- **Filter rentang waktu** - pilih tanggal mulai dan akhir untuk laporan
+- **Tabel data historis** - daftar lengkap log penggunaan slot parkir berdasarkan waktu
+- **Grafik tren** - visualisasi tren penggunaan mingguan dan bulanan
+- **Export laporan** - unduh data dalam format CSV
 
 #### 5. Halaman Manajemen Slot (`/admin/slots`)
+
 - Daftar semua slot parkir yang terdaftar di sistem
 - Kemampuan untuk menambah, mengedit nama/label slot, atau menonaktifkan slot tertentu
 - Konfigurasi layout denah parkiran
@@ -179,6 +190,7 @@ smart-parking-website/
 ## Alur Data
 
 ### Fase Development (Dummy Data)
+
 ```
 Backend (dummy_data.py)
     │
@@ -192,6 +204,7 @@ Frontend (Next.js)
 ```
 
 ### Fase Production (Jetson Nano Terhubung)
+
 ```
 Jetson Nano (TensorRT inference)
     │
@@ -207,17 +220,17 @@ Backend FastAPI
 
 ## API Endpoint (Ringkasan)
 
-| Method | Endpoint | Akses | Deskripsi |
-|---|---|---|---|
-| `GET` | `/api/parking/status` | Publik | Ambil status semua slot saat ini |
-| `POST` | `/api/ingest` | API Key | Terima data deteksi dari Jetson Nano |
-| `GET` | `/api/reports` | Admin JWT | Ambil data historis dengan filter tanggal |
-| `GET` | `/api/reports/export` | Admin JWT | Export laporan ke CSV |
-| `GET` | `/api/slots` | Admin JWT | Daftar konfigurasi slot parkir |
-| `POST` | `/api/slots` | Admin JWT | Tambah slot baru |
-| `PUT` | `/api/slots/{id}` | Admin JWT | Edit konfigurasi slot |
-| `POST` | `/api/auth/login` | Publik | Login admin, return JWT |
-| `WS` | `/ws/parking` | Publik | WebSocket stream status slot real-time |
+| Method | Endpoint              | Akses     | Deskripsi                                 |
+| ------ | --------------------- | --------- | ----------------------------------------- |
+| `GET`  | `/api/parking/status` | Publik    | Ambil status semua slot saat ini          |
+| `POST` | `/api/ingest`         | API Key   | Terima data deteksi dari Jetson Nano      |
+| `GET`  | `/api/reports`        | Admin JWT | Ambil data historis dengan filter tanggal |
+| `GET`  | `/api/reports/export` | Admin JWT | Export laporan ke CSV                     |
+| `GET`  | `/api/slots`          | Admin JWT | Daftar konfigurasi slot parkir            |
+| `POST` | `/api/slots`          | Admin JWT | Tambah slot baru                          |
+| `PUT`  | `/api/slots/{id}`     | Admin JWT | Edit konfigurasi slot                     |
+| `POST` | `/api/auth/login`     | Publik    | Login admin, return JWT                   |
+| `WS`   | `/ws/parking`         | Publik    | WebSocket stream status slot real-time    |
 
 ---
 
@@ -243,15 +256,15 @@ Format ini sudah didefinisikan sejak awal sehingga dummy data di fase developmen
 
 ## Fase Pengembangan
 
-| Fase | Fokus | Status |
-|---|---|---|
-| **Fase 1** | Setup project, struktur folder, konfigurasi database | Akan dikerjakan |
-| **Fase 2** | Backend API + dummy data generator + WebSocket | Akan dikerjakan |
-| **Fase 3** | Frontend halaman publik (tampilan slot real-time) | Akan dikerjakan |
-| **Fase 4** | Frontend halaman admin (dashboard, laporan, manajemen slot) | Akan dikerjakan |
-| **Fase 5** | Autentikasi admin + keamanan API Key | Akan dikerjakan |
-| **Fase 6** | Integrasi dengan Jetson Nano (ganti dummy → real data) | Menunggu hardware |
+| Fase       | Fokus                                                       | Status            |
+| ---------- | ----------------------------------------------------------- | ----------------- |
+| **Fase 1** | Setup project, struktur folder, konfigurasi database        | Akan dikerjakan   |
+| **Fase 2** | Backend API + dummy data generator + WebSocket              | Akan dikerjakan   |
+| **Fase 3** | Frontend halaman publik (tampilan slot real-time)           | Akan dikerjakan   |
+| **Fase 4** | Frontend halaman admin (dashboard, laporan, manajemen slot) | Akan dikerjakan   |
+| **Fase 5** | Autentikasi admin + keamanan API Key                        | Akan dikerjakan   |
+| **Fase 6** | Integrasi dengan Jetson Nano (ganti dummy → real data)      | Menunggu hardware |
 
 ---
 
-*Dokumen ini mencakup deskripsi website semata. Sistem deteksi pada Jetson Nano, konfigurasi TensorRT, dan pipeline kamera dibahas pada dokumen terpisah.*
+_Dokumen ini mencakup deskripsi website semata. Sistem deteksi pada Jetson Nano, konfigurasi TensorRT, dan pipeline kamera dibahas pada dokumen terpisah._

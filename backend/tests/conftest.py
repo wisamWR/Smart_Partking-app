@@ -5,7 +5,7 @@ from sqlalchemy.pool import StaticPool
 from fastapi.testclient import TestClient
 
 from backend.database import Base, get_db
-import backend.models  # noqa: F401 — registers all models on Base
+import backend.models  # noqa: F401 - registers all models on Base
 from backend.main import app
 
 

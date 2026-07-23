@@ -8,7 +8,7 @@ def test_list_zones_returns_summaries(client, db_session):
     data = r.json()
     assert len(data) == 1  # Case 1 only (demo zones removed)
     zone = next(z for z in data if z["id"] == "case-1")
-    assert zone["name"] == "Case 1 — Parkiran Uji"
+    assert zone["name"] == "Case 1 - Parkiran Uji"
     assert zone["summary"]["total"] == 18
     assert "occupancy_rate" in zone["summary"]
     assert isinstance(zone["online"], bool)

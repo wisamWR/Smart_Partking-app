@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Filter } from 'lucide-react';
-import { Zone } from '@/types/parking';
-import Legend from '@/components/user/Legend';
-import SchematicView from '@/components/user/SchematicView';
+import { Filter } from "lucide-react";
+import { Zone } from "@/types/parking";
+import Legend from "@/components/user/Legend";
+import SchematicView from "@/components/user/SchematicView";
 
 interface ParkingPanelProps {
   zone: Zone;
@@ -19,7 +19,9 @@ export default function ParkingPanel({ zone }: ParkingPanelProps) {
           <h2 className="text-lg font-bold text-ink">
             {zone.name}: {zone.block}
           </h2>
-          <p className="text-sm text-ink-muted">Real-time floor visualization</p>
+          <p className="text-sm text-ink-muted">
+            Real-time floor visualization
+          </p>
         </div>
 
         {/* RIGHT: filter button */}
@@ -40,7 +42,7 @@ export default function ParkingPanel({ zone }: ParkingPanelProps) {
         <Legend />
       </div>
 
-      {/* Visualization body — schematic floor layout from real slot/ROI data */}
+      {/* Visualization body - schematic floor layout from real slot/ROI data */}
       <div className="mt-4">
         <SchematicView zone={zone} />
       </div>

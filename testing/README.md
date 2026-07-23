@@ -1,7 +1,7 @@
 # Detection Testing Tool (local, presentation-only)
 
 Standalone Streamlit dashboard to upload an image/video and verify slot-occupancy
-detection. Runs **locally on the laptop** — fully independent from the production
+detection. Runs **locally on the laptop** - fully independent from the production
 backend and the edge device. Nothing here talks to FastAPI or the Jetson.
 
 ## Run
@@ -30,7 +30,7 @@ testing/
 ## Notes
 
 - Target detection classes are referenced by **numeric class id only**
-  (`_TARGET_IDS` in `app.py`) — no textual labels are stored or shown.
+  (`_TARGET_IDS` in `app.py`) - no textual labels are stored or shown.
 - If your weights use a different class map, edit `_TARGET_IDS`.
 - CPU inference on video is slow; raise/lower `imgsz` in the sidebar to trade
   speed vs accuracy.

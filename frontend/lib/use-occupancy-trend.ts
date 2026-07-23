@@ -16,23 +16,27 @@ export function useOccupancyTrend() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    const token = localStorage.getItem('admin_token');
-    fetch(`${API_BASE_URL}/reports/trend`, {
-      headers: { Authorization: `Bearer ${token || ''}` },
-    })
-      .then(async (res) => {
-        if (res.status === 401) {
-          localStorage.removeItem('admin_token');
-          router.push('/admin/login');
-          return null;
-        }
-        if (!res.ok) throw new Error('Gagal memuat tren okupansi.');
-        return res.json();
+    const doFetch = () => {
+      const token = localStorage.getItem('admin_token');
+      fetch(`${API_BASE_URL}/reports/trend`, {
+        headers: { Authorization: `Bearer ${token || ''}` },
       })
-      .then((data) => { if (alive && data) setPoints(data); })
-      .catch((e: Error) => { if (alive) setError(e.message); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+        .then(async (res) => {
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem('admin_token');
+            router.push('/admin/login');
+            return null;
+          }
+          if (!res.ok) throw new Error('Gagal memuat tren okupansi.');
+          return res.json();
+        })
+        .then((data) => { if (alive && data) setPoints(data); })
+        .catch((e: Error) => { if (alive) setError(e.message); })
+        .finally(() => { if (alive) setLoading(false); });
+    };
+    doFetch();
+    const id = setInterval(doFetch, 10000);
+    return () => { alive = false; clearInterval(id); };
   }, [router]);
   return { points, loading, error };
 }

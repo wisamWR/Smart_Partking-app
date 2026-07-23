@@ -1,5 +1,5 @@
-import { Zone, Slot } from '@/types/parking';
-import SlotCard from '@/components/user/SlotCard';
+import { Zone, Slot } from "@/types/parking";
+import SlotCard from "@/components/user/SlotCard";
 
 interface SchematicViewProps {
   zone: Zone;
@@ -11,36 +11,41 @@ function orderX(s: Slot): number {
   if (s.roi_polygon && s.roi_polygon.length) {
     return s.roi_polygon.reduce((a, p) => a + p.x, 0) / s.roi_polygon.length;
   }
-  const n = parseInt(s.id.replace(/\D/g, ''), 10) || 0;
+  const n = parseInt(s.id.replace(/\D/g, ""), 10) || 0;
   return 100 - n;
+}
+
+// Extract slot number from ids like "S3", "C2-S10", etc.
+function slotNum(s: Slot): number {
+  const m = s.id.match(/S(\d+)$/);
+  return m ? parseInt(m[1], 10) : 0;
 }
 
 /**
  * Groups slots into display rows.
- * - ROI cases (ids like "S1".."S18"): two rows — S8+ on top, S1–S7 on the
- *   bottom — matching the physical lot (ROI file order). Each row is ordered
- *   left→right by ROI x.
- * - Other zones: grouped by the leading letter of their id (e.g. "A" from "A-02").
+ * - ROI cases (ids ending in S<n>): split by half - first half top row,
+ *   second half bottom row, each sorted by ROI x position.
+ * - Other zones: grouped by leading letter of id.
  */
 function groupSlotsByRow(slots: Slot[]): Map<string, Slot[]> {
-  const isRoiCase = slots.length > 0 && slots.every((s) => /^S\d+$/.test(s.id));
-  if (isRoiCase) {
-    const num = (s: Slot) => parseInt(s.id.slice(1), 10);
-    const top = slots.filter((s) => num(s) >= 8).sort((a, b) => orderX(a) - orderX(b));
-    const bottom = slots.filter((s) => num(s) < 8).sort((a, b) => orderX(a) - orderX(b));
+  // Any zone with slot ids containing S<number> → split into 2 rows
+  const hasSlotNums = slots.length > 0 && slots.some((s) => slotNum(s) > 0);
+  if (hasSlotNums) {
+    const sorted = [...slots].sort((a, b) => slotNum(a) - slotNum(b));
+    const half = Math.ceil(sorted.length / 2);
+    const row1 = sorted.slice(0, half).sort((a, b) => slotNum(a) - slotNum(b));
+    const row2 = sorted.slice(half).sort((a, b) => slotNum(b) - slotNum(a));
     const groups = new Map<string, Slot[]>();
-    groups.set('top', top); // rendered first = top row
-    groups.set('bottom', bottom);
+    groups.set("row1", row1);
+    if (row2.length) groups.set("row2", row2);
     return groups;
   }
 
   const sorted = [...slots].sort((a, b) => a.id.localeCompare(b.id));
   const groups = new Map<string, Slot[]>();
   for (const slot of sorted) {
-    const rowKey = slot.id.split('-')[0];
-    if (!groups.has(rowKey)) {
-      groups.set(rowKey, []);
-    }
+    const rowKey = slot.id.split("-")[0];
+    if (!groups.has(rowKey)) groups.set(rowKey, []);
     groups.get(rowKey)!.push(slot);
   }
   return groups;
@@ -52,17 +57,17 @@ export default function SchematicView({ zone }: SchematicViewProps) {
 
   return (
     <div className="relative rounded-2xl bg-page/60 border border-slate-100 p-6 overflow-hidden">
-      {/* Watermark — sits behind everything */}
+      {/* Watermark - sits behind everything */}
       <div
         aria-hidden
         className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
       >
         <span className="text-6xl md:text-7xl font-black text-slate-200/60 tracking-tight">
-          FLOOR 01
+          PARKING AREA
         </span>
       </div>
 
-      {/* Slot grid — above the watermark */}
+      {/* Slot grid - above the watermark */}
       <div className="relative z-10 flex flex-col gap-6">
         {rowEntries.map(([rowKey, slots], rowIndex) => (
           <div key={rowKey}>
@@ -70,7 +75,9 @@ export default function SchematicView({ zone }: SchematicViewProps) {
             <div className="overflow-x-auto">
               <div
                 className="grid gap-3 justify-start"
-                style={{ gridTemplateColumns: `repeat(${slots.length}, 5.5rem)` }}
+                style={{
+                  gridTemplateColumns: `repeat(${slots.length}, 5.5rem)`,
+                }}
               >
                 {slots.map((slot, slotIdx) => (
                   <div key={slot.id} className="flex flex-col">

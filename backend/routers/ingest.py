@@ -32,14 +32,11 @@ async def ingest_device_data(
     Endpoint to receive real-time parking detection results from camera devices (e.g., Jetson Nano).
     Stores state in DB, logs transitions to history, and broadcasts results via WebSocket.
     """
-    # Normalize to naive UTC so stored timestamps and the "...Z" strings we emit
-    # are consistent regardless of whether the device sent a tz-aware ("Z") time.
-    timestamp = payload.timestamp or datetime.utcnow()
-    if timestamp.tzinfo is not None:
-        timestamp = timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+    # Always use server time - device clock may be wrong (e.g. Jetson without NTP)
+    timestamp = datetime.utcnow()
 
     # Resolve zone for this device (1 cam = 1 zone). Zones are seeded/configured,
-    # not auto-created — an unknown device_id is rejected.
+    # not auto-created - an unknown device_id is rejected.
     zone = db.query(Zone).filter(Zone.device_id == payload.device_id).first()
     if not zone:
         raise HTTPException(
@@ -82,7 +79,7 @@ async def ingest_device_data(
     if not dev:
         dev = DeviceStatus(device_id=payload.device_id)
         db.add(dev)
-    dev.last_seen = timestamp
+    dev.last_seen = datetime.utcnow()  # server time, not device clock
     if payload.counts is not None:
         dev.entered = payload.counts.entered
         dev.exited = payload.counts.exited

@@ -1,16 +1,19 @@
-import type { ZoneApi } from '@/types/parking';
+import type { ZoneApi } from "@/types/parking";
 
 // ---- presentational helpers ----
-export type BarColor = 'red' | 'navy' | 'gold';
+export type BarColor = "red" | "navy" | "gold";
 export function barColor(pct: number): BarColor {
-  if (pct >= 80) return 'red';
-  if (pct >= 60) return 'gold';
-  return 'navy';
+  if (pct >= 80) return "red";
+  if (pct >= 60) return "gold";
+  return "navy";
 }
 
 export function relTime(iso: string | null): string {
-  if (!iso) return 'never';
-  const secs = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (!iso) return "never";
+  const secs = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 1000),
+  );
   if (secs < 60) return `${secs}s ago`;
   if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
   return `${Math.floor(secs / 3600)}h ago`;
@@ -22,7 +25,7 @@ export interface AdminStat {
   label: string;
   value: string;
   badge?: string;
-  icon: 'parking' | 'check' | 'car' | 'signal';
+  icon: "parking" | "check" | "car" | "signal";
   delta?: string;
   deltaUp?: boolean;
 }
@@ -37,10 +40,10 @@ export interface ReportStat {
   label: string;
   value: string;
   badge?: string;
-  icon: 'vehicles' | 'rate' | 'peak' | 'sessions';
+  icon: "vehicles" | "rate" | "peak" | "sessions";
 }
 
-export type CamTone = 'navy' | 'red' | 'green' | 'gray';
+export type CamTone = "navy" | "red" | "green" | "gray";
 export interface Camera {
   slug: string;
   name: string;
@@ -49,7 +52,7 @@ export interface Camera {
   value: string;
   valueLabel: string;
   tone: CamTone;
-  status: 'live' | 'offline';
+  status: "live" | "offline";
   streamUrl: string | null;
 }
 
@@ -69,7 +72,13 @@ export function zoneTotals(zones: ZoneApi[]): ZoneTotals {
   const busiest = [...zones].sort(
     (a, b) => b.summary.occupancy_rate - a.summary.occupancy_rate,
   )[0];
-  return { total, available, occupied, rate, busiestName: busiest?.name ?? '—' };
+  return {
+    total,
+    available,
+    occupied,
+    rate,
+    busiestName: busiest?.name ?? "-",
+  };
 }
 
 // ---- system health (derived from device online/last_seen) ----
@@ -85,16 +94,25 @@ export interface SystemHealthVM {
 export function deriveSystemHealth(zones: ZoneApi[]): SystemHealthVM {
   const online = zones.filter((z) => z.online).length;
   const total = zones.length;
-  const newest = zones
-    .map((z) => z.last_seen)
-    .filter((s): s is string => !!s)
-    .sort()
-    .at(-1) ?? null;
+  const newest =
+    zones
+      .map((z) => z.last_seen)
+      .filter((s): s is string => !!s)
+      .sort()
+      .at(-1) ?? null;
   return {
     items: [
-      { label: 'Edge Devices', status: `${online}/${total} online`, ok: online === total },
-      { label: 'Data Pipeline', status: online > 0 ? 'Active' : 'No signal', ok: online > 0 },
-      { label: 'Last Update', status: relTime(newest), ok: !!newest },
+      {
+        label: "Edge Devices",
+        status: `${online}/${total} online`,
+        ok: online === total,
+      },
+      {
+        label: "Data Pipeline",
+        status: online > 0 ? "Active" : "No signal",
+        ok: online > 0,
+      },
+      { label: "Last Update", status: relTime(newest), ok: !!newest },
     ],
     lastSync: relTime(newest),
   };
@@ -102,7 +120,7 @@ export function deriveSystemHealth(zones: ZoneApi[]): SystemHealthVM {
 
 // ---- critical alerts (derived: full zone or offline device) ----
 export interface AlertItem {
-  severity: 'danger' | 'warning';
+  severity: "danger" | "warning";
   title: string;
   desc: string;
 }
@@ -111,13 +129,13 @@ export function deriveAlerts(zones: ZoneApi[]): AlertItem[] {
   for (const z of zones) {
     if (!z.online) {
       alerts.push({
-        severity: 'warning',
+        severity: "warning",
         title: `${z.name} device offline`,
         desc: `No signal since ${relTime(z.last_seen)}.`,
       });
     } else if (z.summary.occupancy_rate >= 95) {
       alerts.push({
-        severity: 'danger',
+        severity: "danger",
         title: `${z.name} full`,
         desc: `${z.summary.occupied}/${z.summary.total} occupied (${Math.round(z.summary.occupancy_rate)}%).`,
       });

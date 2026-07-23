@@ -18,7 +18,8 @@ export async function fetchParkingStatus() {
 }
 
 export async function fetchZones(): Promise<ZoneApi[]> {
-  const res = await fetch(`${API_BASE_URL}/zones`, { cache: 'no-store' });
+  // cache-bust: Next.js patches fetch() and may dedupe/cache even with no-store
+  const res = await fetch(`${API_BASE_URL}/zones?_t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Failed to fetch zones: ${res.statusText}`);
   return res.json();
 }

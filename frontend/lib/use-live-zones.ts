@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { connectParkingWebSocket } from '@/lib/socket';
+import { connectParkingWebSocket, type WsController } from '@/lib/socket';
 import type { Zone, Slot } from '@/types/parking';
 
 type ZoneUpdate = { zone_id: string; slots: Slot[] };
@@ -9,7 +9,7 @@ type ZoneUpdate = { zone_id: string; slots: Slot[] };
 // into the provided setZones updater.
 export function useLiveZones(setZones: (updater: (prev: Zone[]) => Zone[]) => void) {
   useEffect(() => {
-    const ws = connectParkingWebSocket((data) => {
+    const ws: WsController = connectParkingWebSocket((data) => {
       if (data?.type === 'snapshot' && Array.isArray(data.zones)) {
         setZones((prev) =>
           prev.map((z) => {

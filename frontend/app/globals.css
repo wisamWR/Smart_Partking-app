@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand — sampled from Figma design */
+  /* Brand - sampled from Figma design */
   --color-brand-navy: #003f87;
   --color-brand-navy-deep: #00306a;
   --color-brand-gold: #f4a407;
@@ -28,7 +28,8 @@
   --font-sans: var(--font-app-sans);
 }
 
-html, body {
+html,
+body {
   background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);

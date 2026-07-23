@@ -9,11 +9,14 @@ export function useZones() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    fetchZones()
-      .then((z) => { if (alive) setZones(z); })
-      .catch((e: Error) => { if (alive) setError(e.message); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
+    const doFetch = () => {
+      fetchZones()
+        .then((z) => { if (alive) { setZones(z); setLoading(false); } })
+        .catch((e: Error) => { if (alive) setError(e.message); });
+    };
+    doFetch();
+    const id = setInterval(doFetch, 3000);
+    return () => { alive = false; clearInterval(id); };
   }, []);
   return { zones, loading, error };
 }

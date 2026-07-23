@@ -2,7 +2,7 @@
 Detection Testing Dashboard (local, presentation-only).
 ROI occupancy logic + object detection. Runs on laptop, independent of the
 production backend / edge device. Detection targets are referenced by numeric
-class id only — no textual class labels are stored or displayed.
+class id only - no textual class labels are stored or displayed.
 """
 
 import streamlit as st
@@ -431,7 +431,7 @@ def process_video_file(input_path, output_path, model, roi_polygons, conf_thresh
 def _compute_overlap_ratio(poly_arr, x1, y1, x2, y2, img_h, img_w):
     """
     Intersection ratio between a bbox and an ROI polygon.
-    Method: pixel mask over the bbox crop — efficient for high-res images.
+    Method: pixel mask over the bbox crop - efficient for high-res images.
     Returns intersection_pixels / bbox_pixels (0.0–1.0).
     """
     bx1, by1 = max(0, int(x1)), max(0, int(y1))
@@ -446,7 +446,7 @@ def _compute_overlap_ratio(poly_arr, x1, y1, x2, y2, img_h, img_w):
     return float(mask.sum()) / bbox_area if bbox_area > 0 else 0.0
 
 
-# ── Target class configuration (numeric ids only — no textual labels) ────────
+# ── Target class configuration (numeric ids only - no textual labels) ────────
 # Ids that mark a slot as occupied. Model-specific; edit if weights differ.
 _TARGET_IDS = frozenset({2, 5, 7, 8, 67})
 # Minimum overlap (bbox ratio) for a detection to be assigned to a slot.

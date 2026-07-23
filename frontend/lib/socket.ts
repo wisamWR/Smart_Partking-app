@@ -1,28 +1,51 @@
-const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000/ws/parking';
+const WS_BASE_URL =
+  process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/ws/parking";
 
-export function connectParkingWebSocket(onMessage: (data: any) => void): WebSocket {
-  const ws = new WebSocket(WS_BASE_URL);
+export interface WsController {
+  close: () => void;
+}
 
-  ws.onopen = () => {
-    console.log('WebSocket Connected to:', WS_BASE_URL);
+export function connectParkingWebSocket(
+  onMessage: (data: any) => void,
+): WsController {
+  let ws: WebSocket | null = null;
+  let destroyed = false;
+  let retryDelay = 1000;
+
+  function connect() {
+    if (destroyed) return;
+    ws = new WebSocket(WS_BASE_URL);
+
+    ws.onopen = () => {
+      console.log("WebSocket connected:", WS_BASE_URL);
+      retryDelay = 1000;
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        onMessage(JSON.parse(event.data));
+      } catch (e) {
+        console.error("WS parse error:", e);
+      }
+    };
+
+    ws.onclose = () => {
+      if (!destroyed) {
+        console.log(`WS closed - reconnect in ${retryDelay}ms`);
+        setTimeout(connect, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30_000);
+      }
+    };
+
+    ws.onerror = () => ws?.close();
+  }
+
+  connect();
+
+  return {
+    close: () => {
+      destroyed = true;
+      ws?.close();
+    },
   };
-
-  ws.onmessage = (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      onMessage(data);
-    } catch (error) {
-      console.error('Error parsing WebSocket message:', error);
-    }
-  };
-
-  ws.onclose = (event) => {
-    console.log('WebSocket Connection Closed:', event.reason);
-  };
-
-  ws.onerror = (error) => {
-    console.error('WebSocket Error:', error);
-  };
-
-  return ws;
 }
