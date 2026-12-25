@@ -1,7 +1,7 @@
 import { DoorOpen, Building2, Cpu, Cog, BookOpen, LucideIcon, LucideProps } from 'lucide-react';
 
-// Maps a Zone.icon key to a lucide icon component. Shared by CampusSidebar,
-// the map cards, and the Zones panel.
+// Maps a Zone.icon key to a lucide icon component. Shared by the map cards and
+// the Zones panel.
 const ZONE_ICONS: Record<string, LucideIcon> = {
   gate: DoorOpen,
   building: Building2,

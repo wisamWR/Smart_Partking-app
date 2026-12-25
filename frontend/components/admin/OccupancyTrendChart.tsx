@@ -33,12 +33,12 @@ export default function OccupancyTrendChart() {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-56">
         <defs>
           <linearGradient id="admGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#003f87" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#003f87" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--color-brand-700)" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="var(--color-brand-700)" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={area} fill="url(#admGrad)" />
-        <path d={line} fill="none" stroke="#003f87" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="var(--color-brand-700)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
         {pts.map((p) => (
           <text key={p.label} x={p.x} y={H - 6} textAnchor="middle" className="fill-slate-400 text-[10px] font-semibold">
             {p.label}
