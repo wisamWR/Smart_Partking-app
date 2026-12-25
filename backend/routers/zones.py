@@ -5,18 +5,9 @@ from backend.models.zone import Zone
 from backend.models.parking import ParkingSlot
 from backend.models.history import ParkingHistory
 from backend.models.device import DeviceStatus
-from backend.services.derive import zone_summary, is_online, build_events
+from backend.services.derive import zone_summary, is_online, build_events, plan_rows, slot_dict
 
 router = APIRouter(prefix="/api/zones", tags=["Zones"])
-
-
-def _slot_dict(s: ParkingSlot) -> dict:
-    out = {"id": s.slot_id, "status": s.status}
-    if s.coord_x is not None and s.coord_y is not None:
-        out["coord"] = {"x": s.coord_x, "y": s.coord_y}
-    if s.roi_polygon is not None:
-        out["roi_polygon"] = s.roi_polygon
-    return out
 
 
 def _zone_base(z: Zone, slots, dev: DeviceStatus | None) -> dict:
@@ -47,7 +38,8 @@ def list_zones(db: Session = Depends(get_db)):
         slots = db.query(ParkingSlot).filter(ParkingSlot.zone_id == z.id).order_by(ParkingSlot.slot_id).all()
         dev = db.query(DeviceStatus).filter(DeviceStatus.device_id == z.device_id).first()
         base = _zone_base(z, slots, dev)
-        base["slots"] = [_slot_dict(s) for s in slots]
+        base["slots"] = [slot_dict(s) for s in slots]
+        base["rows"] = plan_rows(slots)
         result.append(base)
     return result
 
@@ -67,6 +59,7 @@ def get_zone(zone_id: str, db: Session = Depends(get_db)):
         .all()
     )
     base = _zone_base(z, slots, dev)
-    base["slots"] = [_slot_dict(s) for s in slots]
+    base["slots"] = [slot_dict(s) for s in slots]
+    base["rows"] = plan_rows(slots)
     base["events"] = build_events(history, z.id)[:20]
     return base

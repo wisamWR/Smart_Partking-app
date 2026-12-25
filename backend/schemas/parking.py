@@ -1,15 +1,20 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from datetime import datetime
-from typing import List
+from typing import Annotated, List
 
 class ParkingSlotBase(BaseModel):
     slot_id: str = Field(..., description="ID / Label of the parking slot (e.g., A1)")
     status: str = Field(..., description="Occupancy status: available or occupied")
 
-class ParkingSlotCreate(ParkingSlotBase):
-    pass
+class ParkingSlotUpdate(ParkingSlotBase):
+    # Trimmed: "S12 " would be a second slot that the camera never updates.
+    slot_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+class ParkingSlotCreate(ParkingSlotUpdate):
+    zone_id: str = Field(..., description="ID of the zone the slot belongs to (e.g., case-1)")
 
 class ParkingSlotResponse(ParkingSlotBase):
+    zone_id: str | None = None
     updated_at: datetime
 
     model_config = {

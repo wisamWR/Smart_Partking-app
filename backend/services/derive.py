@@ -1,14 +1,93 @@
+import math
+import re
 from datetime import datetime
 from typing import Optional
 
 OFFLINE_SECONDS = 60
+
+# Bays this close to one straight line (share of the photo's size) are a single row.
+SINGLE_ROW_TOLERANCE = 0.03
+
+
+def slot_dict(s) -> dict:
+    """One slot as sent to the frontend by /api/zones and the WebSocket snapshot."""
+    out = {"id": s.slot_id, "status": s.status}
+    if s.updated_at is not None:
+        out["updated_at"] = s.updated_at.isoformat() + "Z"
+    if s.coord_x is not None and s.coord_y is not None:
+        out["coord"] = {"x": s.coord_x, "y": s.coord_y}
+    if s.roi_polygon is not None:
+        out["roi_polygon"] = s.roi_polygon
+    return out
+
+
+def _natural_key(slot_id: str) -> list:
+    """Sort key that puts S2 before S10."""
+    parts = re.split(r"(\d+)", slot_id)
+    return [int(part) if i % 2 else part for i, part in enumerate(parts)]
+
+
+def _off_line(points) -> float:
+    """Sum of squared distances between the points and the straight line that fits them best."""
+    n = len(points)
+    mean_x = sum(x for x, _ in points) / n
+    mean_y = sum(y for _, y in points) / n
+    xx = sum((x - mean_x) ** 2 for x, _ in points)
+    yy = sum((y - mean_y) ** 2 for _, y in points)
+    xy = sum((x - mean_x) * (y - mean_y) for x, y in points)
+    return max(0.0, (xx + yy - math.hypot(xx - yy, 2 * xy)) / 2)
+
+
+def plan_rows(slots) -> list:
+    """Slot ids per row of bays, in the order the parking plan (denah) draws them.
+
+    The plan is the camera photo turned 90 degrees counter-clockwise, so the row
+    farthest from the camera is its left column and the right side of the photo is
+    at the top. The rows are not stored: they are read from the camera outlines, as
+    the split between far and near bays that leaves two rows closest to straight.
+    That keeps working when slots are renamed or deleted.
+
+    Slots without an outline (added by an admin, or first seen through ingest) go at
+    the end of the last row.
+    """
+    ordered = sorted(slots, key=lambda s: _natural_key(s.slot_id))
+    loose = [s.slot_id for s in ordered if not s.roi_polygon]
+    centres = {
+        s.slot_id: (
+            sum(p["x"] for p in s.roi_polygon) / len(s.roi_polygon),
+            sum(p["y"] for p in s.roi_polygon) / len(s.roi_polygon),
+        )
+        for s in ordered
+        if s.roi_polygon
+    }
+
+    if not centres:
+        half = (len(loose) + 1) // 2
+        return [row for row in (loose[:half], loose[half:]) if row]
+
+    far_to_near = sorted(centres, key=lambda slot_id: centres[slot_id][1])
+    points = [centres[slot_id] for slot_id in far_to_near]
+    if math.sqrt(_off_line(points) / len(points)) <= SINGLE_ROW_TOLERANCE:
+        rows = [far_to_near]
+    else:
+        cut = min(
+            range(1, len(points)),
+            key=lambda i: _off_line(points[:i]) + _off_line(points[i:]),
+        )
+        rows = [far_to_near[:cut], far_to_near[cut:]]
+
+    rows = [sorted(row, key=lambda slot_id: -centres[slot_id][0]) for row in rows]
+    rows[-1].extend(loose)
+    return rows
 
 
 def zone_summary(slots, capacity: int) -> dict:
     total = len(slots)
     occupied = sum(1 for s in slots if s.status == "occupied")
     available = sum(1 for s in slots if s.status == "available")
-    rate = round((occupied / capacity * 100.0), 2) if capacity > 0 else 0.0
+    # An admin can add slots beyond the configured capacity.
+    places = max(capacity, total)
+    rate = round((occupied / places * 100.0), 2) if places > 0 else 0.0
     return {
         "total": total,
         "occupied": occupied,
