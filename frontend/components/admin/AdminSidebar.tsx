@@ -1,67 +1,49 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Eye, FileText, FlaskConical, Settings, LogOut } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { LogOut } from 'lucide-react';
+import Logo from '@/components/Logo';
+import { isCurrent } from '@/components/TabBar';
+import { useLogout } from '@/lib/use-logout';
+import { ADMIN_NAV } from './nav';
 
-const NAV = [
-  { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/monitoring', label: 'Live Monitoring', icon: Eye },
-  { href: '/admin/reports', label: 'Reports', icon: FileText },
-  { href: '/admin/testing', label: 'Testing', icon: FlaskConical },
-];
+const ITEM = 'flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px]/[20px] font-semibold transition-colors';
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
-
-  const logout = () => {
-    localStorage.removeItem('admin_token');
-    router.push('/admin/login');
-  };
+  const logout = useLogout();
 
   return (
-    <aside className="w-60 shrink-0 bg-surface border-r border-slate-200 flex flex-col">
-      <div className="px-5 py-5">
-        <p className="text-sm font-bold text-brand-navy">Parking Admin</p>
-        <p className="text-xs text-ink-muted">Central Zone Control</p>
+    <div className="sticky top-0 hidden h-dvh w-54 shrink-0 flex-col gap-7 overflow-y-auto border-r border-border-subtle bg-surface-card px-4 py-6 lg:flex">
+      <div className="px-3">
+        <Logo />
       </div>
 
-      <nav className="flex flex-col gap-1 px-3">
-        {NAV.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+      <nav aria-label="Menu admin" className="flex flex-col gap-1">
+        {ADMIN_NAV.map(({ href, label, longLabel, icon: Icon }) => {
+          const current = isCurrent(pathname, href);
           return (
             <Link
               key={href}
               href={href}
-              className={[
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                active ? 'bg-brand-navy text-white' : 'text-ink-muted hover:bg-slate-100',
-              ].join(' ')}
+              aria-current={current ? 'page' : undefined}
+              className={`${ITEM} ${current ? 'bg-brand-100 text-brand-700' : 'text-ink-body hover:bg-surface-muted'}`}
             >
-              <Icon size={18} />
-              {label}
+              <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
+              {longLabel ?? label}
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-1 px-3 pb-5">
-        <Link
-          href="/admin/slots"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-ink-muted hover:bg-slate-100 transition-colors"
-        >
-          <Settings size={18} />
-          Settings
-        </Link>
-        <button
-          type="button"
-          onClick={logout}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-ink-muted hover:bg-rose-50 hover:text-rose-500 transition-colors text-left"
-        >
-          <LogOut size={18} />
-          Log Out
-        </button>
-      </div>
-    </aside>
+      <button
+        type="button"
+        onClick={logout}
+        className={`${ITEM} mt-auto shrink-0 cursor-pointer text-ink-body hover:bg-surface-muted`}
+      >
+        <LogOut size={22} strokeWidth={1.75} aria-hidden="true" />
+        Keluar
+      </button>
+    </div>
   );
 }

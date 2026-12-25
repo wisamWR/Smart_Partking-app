@@ -1,36 +1,101 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand - sampled from Figma design */
-  --color-brand-navy: #003f87;
-  --color-brand-navy-deep: #00306a;
+  /* DinusPark design system. Token names follow it one to one. */
+  --color-surface-page: #f5f8fc;
+  --color-surface-card: #ffffff;
+  --color-surface-muted: #e9eff7;
+  --color-surface-inverse: #06203f;
+
+  --color-ink-strong: #071a30;
+  --color-ink-body: #33495f;
+  --color-ink-muted: #5a6e85;
+  --color-ink-inverse: #f4f8fd;
+
+  --color-border-subtle: #dbe3ee;
+  --color-border-strong: #b9c7d8;
+
+  --color-brand-900: #06203f;
+  --color-brand-700: #0d3b66;
+  --color-brand-500: #1b6bb0;
+  --color-brand-100: #e3eefa;
+  --color-accent-500: #10a79c;
+
+  /* Red always means "occupied", so errors and destructive actions use the warning colour. */
+  --color-state-available: #127045;
+  --color-state-available-bg: #dcf5e8;
+  --color-state-occupied: #b43227;
+  --color-state-occupied-bg: #fbe4e1;
+  --color-state-warning: #9a5b00;
+  --color-state-warning-bg: #fdefd8;
+
+  /* The same roles on a navy panel */
+  --color-night-line: #1b3557;
+  --color-night-muted: #b9cade;
+  --color-night-available: #46d38d;
+  --color-night-available-bg: #10301f;
+  --color-night-occupied: #ff8579;
+  --color-night-link: #7fe6da;
+  --color-night-lane: #46608a;
+  --color-night-car: #7089a8;
+
+  /* Ground and cars on the parking plan */
+  --color-lot: #dfe7f1;
+  --color-lot-car: #8094ae;
+
+  /* Names used by the pages that still have their earlier layout */
+  --color-brand-navy: var(--color-brand-700);
+  --color-brand-navy-deep: var(--color-brand-900);
   --color-brand-gold: #f4a407;
-
-  /* Surfaces */
-  --color-page: #f7f9fb;
-  --color-surface: #ffffff;
-  --color-sidebar: #ffffff;
-
-  /* Slot / status */
-  --color-status-available: var(--color-brand-navy);
+  --color-page: var(--color-surface-page);
+  --color-surface: var(--color-surface-card);
   --color-status-occupied: #e2e8f0;
-  --color-status-reserved: #fcd401;
-
-  /* Text */
-  --color-ink: #0f172a;
-  --color-ink-muted: #6b7889;
+  --color-ink: var(--color-ink-strong);
   --color-ink-faint: #94a3b8;
 
-  /* Feedback */
-  --color-live: #22c55e;
-  --color-demand-low: #ef4444;
+  --text-display-md: 28px;
+  --text-display-md--line-height: 34px;
+  --text-display-md--letter-spacing: -0.01em;
+  --text-display-md--font-weight: 700;
+  --text-heading-lg: 22px;
+  --text-heading-lg--line-height: 30px;
+  --text-heading-lg--font-weight: 600;
+  --text-heading-md: 18px;
+  --text-heading-md--line-height: 26px;
+  --text-heading-md--font-weight: 600;
+  --text-body-base: 15px;
+  --text-body-base--line-height: 24px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+
+  --shadow-sm: 0 1px 2px rgba(6, 32, 63, 0.08);
+  --shadow-md: 0 8px 24px rgba(6, 32, 63, 0.1);
+  --shadow-lg: 0 24px 60px rgba(6, 32, 63, 0.16);
 
   --font-sans: var(--font-app-sans);
+  --font-mono: var(--font-app-mono);
 }
 
-html,
-body {
-  background: var(--color-page);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@layer base {
+  html,
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-brand-500));
+    outline-offset: 2px;
+  }
+
+  /* The page behind an open sheet stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+/* Navy panels need a lighter focus ring. */
+.on-dark {
+  --focus-ring: #7cc4f5;
 }
