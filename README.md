@@ -375,3 +375,11 @@ Model terbaik hasil eksperimen kemudian di-convert ke format ONNX dan dioptimasi
 Admin otomatis dibuat saat pertama kali server dijalankan jika tabel kosong.
 
 ---
+
+## Lisensi
+
+Copyright (C) 2026 wisamWR
+
+DinusPark dirilis dengan [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Siapa pun boleh memakai, mengubah, dan menyebarkannya. Kalau versi yang diubah disebarkan, atau dijalankan sebagai layanan yang dipakai orang lain lewat jaringan, kode sumbernya wajib dibuka dengan lisensi yang sama.
+
+Model YOLOv8n di `testing/models` berasal dari [Ultralytics](https://github.com/ultralytics/ultralytics) dan juga berlisensi AGPL-3.0.
