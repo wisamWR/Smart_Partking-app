@@ -304,6 +304,10 @@ CORS_ORIGINS=http://localhost:3000
 | `GET` | `/api/parking/status` | - | Ringkasan ketersediaan |
 | `POST` | `/api/ingest` | API Key | Kirim data deteksi dari Jetson |
 | `POST` | `/api/auth/login` | - | Login admin (return JWT) |
+| `GET` | `/api/slots` | JWT | Daftar slot |
+| `POST` | `/api/slots` | JWT | Tambah slot ke sebuah area (`zone_id` wajib) |
+| `PUT` | `/api/slots/{slot_id}` | JWT | Ubah kode atau status slot |
+| `DELETE` | `/api/slots/{slot_id}` | JWT | Hapus slot |
 | `GET` | `/api/reports` | JWT | Histori perubahan slot |
 | `GET` | `/api/reports/trend` | JWT | Tren okupansi |
 | `GET` | `/api/reports/export` | JWT | Export CSV |

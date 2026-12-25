@@ -1,4 +1,4 @@
-from backend.services.seed import seed_zones_and_slots
+from backend.services.seed import seed_zones_and_slots, ZONE_SEED
 
 
 def test_list_zones_returns_summaries(client, db_session):
@@ -6,7 +6,7 @@ def test_list_zones_returns_summaries(client, db_session):
     r = client.get("/api/zones")
     assert r.status_code == 200
     data = r.json()
-    assert len(data) == 1  # Case 1 only (demo zones removed)
+    assert len(data) == len(ZONE_SEED)
     zone = next(z for z in data if z["id"] == "case-1")
     assert zone["name"] == "Case 1 - Parkiran Uji"
     assert zone["summary"]["total"] == 18
@@ -22,6 +22,8 @@ def test_get_single_zone_has_slots_and_events(client, db_session):
     assert data["id"] == "case-1"
     assert len(data["slots"]) == 18
     assert data["slots"][0]["id"]  # slot id present
+    assert data["slots"][0]["updated_at"].endswith("Z")
+    assert sorted(sum(data["rows"], [])) == [s["id"] for s in data["slots"]]
     assert "events" in data
 
 

@@ -22,6 +22,11 @@ def test_zone_summary_zero_capacity():
     assert zone_summary([], capacity=0)["occupancy_rate"] == 0.0
 
 
+def test_zone_summary_rate_never_exceeds_100():
+    slots = [FakeSlot("occupied")] * 5
+    assert zone_summary(slots, capacity=4)["occupancy_rate"] == 100.0
+
+
 def test_is_online_threshold():
     now = datetime(2026, 6, 17, 12, 0, 0)
     assert is_online(now - timedelta(seconds=OFFLINE_SECONDS - 1), now) is True
@@ -84,3 +89,48 @@ def test_hourly_occupancy_empty_history_returns_empty():
 def test_hourly_occupancy_zero_slots_returns_empty():
     row = FakeHistory("A-01", "occupied", datetime(2026, 6, 17, 8, 0, 0))
     assert hourly_occupancy([row], total_slots=0) == []
+
+
+from backend.services.derive import plan_rows
+from backend.services.seed import CASE1_ROI, CASE2_ROI
+
+
+class FakeBay:
+    def __init__(self, slot_id, polygon=None):
+        self.slot_id = slot_id
+        self.roi_polygon = [{"x": x, "y": y} for x, y in polygon] if polygon else None
+
+
+def codes(prefix, numbers):
+    return [f"{prefix}{n}" for n in numbers]
+
+
+CASE1_ROWS = [codes("S", range(8, 19)), codes("S", range(1, 8))]
+CASE2_ROWS = [codes("C2-S", range(6, 0, -1)), codes("C2-S", range(7, 13))]
+
+
+def test_plan_rows_follow_the_camera_photo():
+    assert plan_rows([FakeBay(*slot) for slot in CASE1_ROI]) == CASE1_ROWS
+    assert plan_rows([FakeBay(*slot) for slot in CASE2_ROI]) == CASE2_ROWS
+
+
+def test_plan_rows_keep_their_order_when_any_slot_is_deleted():
+    for roi, rows in ((CASE1_ROI, CASE1_ROWS), (CASE2_ROI, CASE2_ROWS)):
+        for gone, _ in roi:
+            left = [FakeBay(*slot) for slot in roi if slot[0] != gone]
+            assert plan_rows(left) == [[s for s in row if s != gone] for row in rows]
+
+
+def test_plan_rows_put_slots_without_an_outline_last():
+    bays = [FakeBay("S20"), FakeBay("S19")] + [FakeBay(*slot) for slot in CASE1_ROI]
+    assert plan_rows(bays) == [CASE1_ROWS[0], CASE1_ROWS[1] + ["S19", "S20"]]
+
+
+def test_plan_rows_keep_a_single_row_together():
+    far_row = [FakeBay(*slot) for slot in CASE1_ROI if slot[0] in CASE1_ROWS[0]]
+    assert plan_rows(far_row) == [CASE1_ROWS[0]]
+
+
+def test_plan_rows_without_any_outline():
+    assert plan_rows([FakeBay(c) for c in ("P10", "P2", "P1")]) == [["P1", "P2"], ["P10"]]
+    assert plan_rows([]) == []

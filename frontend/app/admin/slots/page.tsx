@@ -1,379 +1,221 @@
 'use client';
+import { useState } from 'react';
+import { ChevronDown, Plus } from 'lucide-react';
+import type { SlotStatus } from '@/types/parking';
+import { useZones } from '@/lib/use-zones';
+import { useNow } from '@/lib/use-now';
+import { useLaptop } from '@/lib/use-laptop';
+import { useLogout } from '@/lib/use-logout';
+import { cameraStatus } from '@/lib/camera-status';
+import { addSlot, deleteSlot, saveSlot, type SlotError } from '@/lib/slot-api';
+import { planRows } from '@/lib/zones';
+import Button from '@/components/Button';
+import Warning from '@/components/Warning';
+import ParkingPlan from '@/components/parking/ParkingPlan';
+import CameraView from '@/components/admin/slots/CameraView';
+import Sheet from '@/components/admin/slots/Sheet';
+import SlotPanel, { PANEL_TITLE_ID, type Panel, type Problem } from '@/components/admin/slots/SlotPanel';
+import SlotTable from '@/components/admin/slots/SlotTable';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Plus, Trash2, Edit2, CheckCircle2, XCircle, AlertCircle, RefreshCw } from 'lucide-react';
-import { ParkingSlot, SlotStatus } from '@/types/parking';
+export default function AdminSlotsPage() {
+  const { zones, feed, refresh } = useZones();
+  const now = useNow();
+  const laptop = useLaptop();
+  const logout = useLogout();
+  const [zoneId, setZoneId] = useState('');
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [message, setMessage] = useState('');
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [busy, setBusy] = useState(false);
 
-export default function AdminSlots() {
-  const router = useRouter();
-  const [slots, setSlots] = useState<ParkingSlot[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  
-  // Forms & Modals states
-  const [newSlotId, setNewSlotId] = useState('');
-  const [newSlotStatus, setNewSlotStatus] = useState<SlotStatus>('available');
-  const [editingSlot, setEditingSlot] = useState<ParkingSlot | null>(null);
-  const [editSlotId, setEditSlotId] = useState('');
-  const [editSlotStatus, setEditSlotStatus] = useState<SlotStatus>('available');
-  
-  const [formError, setFormError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const zone = zones.find((z) => z.id === zoneId) ?? zones[0];
+  if (!zone) {
+    return (
+      <div className="p-4 lg:px-8 lg:py-6">
+        <h1 className="mb-3 text-heading-lg text-ink-strong lg:text-display-md">Kelola slot</h1>
+        {feed.failing ? (
+          <Warning title="Data slot belum bisa dimuat">Server belum menjawab. Halaman ini mencoba lagi otomatis.</Warning>
+        ) : (
+          <p className="text-body-base text-ink-body">
+            {feed.lastPoll ? 'Belum ada area parkir yang terdaftar.' : 'Memuat data slot…'}
+          </p>
+        )}
+      </div>
+    );
+  }
 
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+  const status = cameraStatus({ online: zone.online, lastSeen: zone.last_seen }, feed, now);
+  const selected = panel && panel.mode !== 'add' ? panel.slot : undefined;
+  const empty = zone.slots.length === 0;
 
-  const fetchSlots = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const token = localStorage.getItem('admin_token');
-      const res = await fetch(`${API_BASE_URL}/slots`, {
-        headers: {
-          'Authorization': `Bearer ${token || ''}`
-        }
-      });
-      
-      if (res.status === 401) {
-        localStorage.removeItem('admin_token');
-        router.push('/admin/login');
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error('Gagal mengambil daftar slot parkir.');
-      }
-      const data = await res.json();
-      setSlots(data || []);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Gagal terhubung dengan server API.');
-    } finally {
-      setIsLoading(false);
-    }
+  const show = (next: Panel | null, done = '') => {
+    setPanel(next);
+    setMessage(done);
+    setProblem(null);
   };
 
-  useEffect(() => {
-    fetchSlots();
-  }, []);
-
-  const handleAddSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setSuccessMsg(null);
-
-    const cleanId = newSlotId.trim().toUpperCase();
-    if (!cleanId) {
-      setFormError('ID Slot wajib diisi');
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('admin_token');
-      const res = await fetch(`${API_BASE_URL}/slots`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token || ''}`
-        },
-        body: JSON.stringify({ slot_id: cleanId, status: newSlotStatus }),
-      });
-
-      if (res.status === 401) {
-        localStorage.removeItem('admin_token');
-        router.push('/admin/login');
-        return;
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.detail || 'Gagal menambahkan slot baru.');
-      }
-
-      setNewSlotId('');
-      setSuccessMsg(`Slot ${cleanId} berhasil didaftarkan.`);
-      fetchSlots();
-    } catch (err: any) {
-      setFormError(err.message);
-    }
+  const openZone = (id: string) => {
+    setZoneId(id);
+    show(null);
   };
 
-  const handleOpenEdit = (slot: ParkingSlot) => {
-    setEditingSlot(slot);
-    setEditSlotId(slot.slot_id);
-    setEditSlotStatus(slot.status);
-    setFormError(null);
-    setSuccessMsg(null);
+  /** Sends a change and shows how it went. `next` is where the laptop's form goes from there. */
+  const send = async (change: () => Promise<void>, done: string, next: Panel | null) => {
+    setBusy(true);
+    setMessage('');
+    setProblem(null);
+    const error = await change().then(() => null, (e: SlotError) => e);
+    if (!error) {
+      await refresh();
+      show(laptop ? next : null, done);
+    } else if (error.status === 401) {
+      logout();
+    } else {
+      setPanel(panel); // It may have been closed in the meantime.
+      setProblem({ text: error.message, code: error.status === 400 });
+    }
+    setBusy(false);
+    return !error;
   };
 
-  const handleUpdateSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingSlot) return;
-
-    setFormError(null);
-    setSuccessMsg(null);
-
-    const cleanId = editSlotId.trim().toUpperCase();
-    if (!cleanId) {
-      setFormError('ID Slot wajib diisi');
-      return;
+  const save = async (typed: string, slotStatus: SlotStatus) => {
+    const trimmed = typed.trim();
+    // A code that was not touched stays as the camera writes it, also in lower case.
+    const code = trimmed === selected?.id ? trimmed : trimmed.toUpperCase();
+    if (!code) {
+      setProblem({ text: 'Isi kode slot dulu.', code: true });
+      return false;
     }
-
-    try {
-      const token = localStorage.getItem('admin_token');
-      const res = await fetch(`${API_BASE_URL}/slots/${editingSlot.slot_id}`, {
-        method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token || ''}`
-        },
-        body: JSON.stringify({ slot_id: cleanId, status: editSlotStatus }),
-      });
-
-      if (res.status === 401) {
-        localStorage.removeItem('admin_token');
-        router.push('/admin/login');
-        return;
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.detail || 'Gagal memperbarui slot.');
-      }
-
-      setEditingSlot(null);
-      setSuccessMsg(`Slot ${editingSlot.slot_id} berhasil diperbarui.`);
-      fetchSlots();
-    } catch (err: any) {
-      setFormError(err.message);
-    }
+    return send(
+      () => (selected ? saveSlot(selected.id, code, slotStatus) : addSlot(zone.id, code, slotStatus)),
+      selected ? `${code} tersimpan sebagai ${slotStatus === 'available' ? 'kosong' : 'terisi'}.` : `${code} ditambahkan.`,
+      { mode: 'edit', slot: { id: code, status: slotStatus } },
+    );
   };
 
-  const handleDeleteSlot = async (slotId: string) => {
-    if (!confirm(`Apakah Anda yakin ingin menghapus slot ${slotId}?`)) return;
-
-    setFormError(null);
-    setSuccessMsg(null);
-
-    try {
-      const token = localStorage.getItem('admin_token');
-      const res = await fetch(`${API_BASE_URL}/slots/${slotId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token || ''}`
-        }
-      });
-
-      if (res.status === 401) {
-        localStorage.removeItem('admin_token');
-        router.push('/admin/login');
-        return;
-      }
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.detail || 'Gagal menghapus slot.');
-      }
-
-      setSuccessMsg(`Slot ${slotId} berhasil dihapus.`);
-      fetchSlots();
-    } catch (err: any) {
-      setFormError(err.message);
-    }
+  const remove = () => {
+    if (selected) send(() => deleteSlot(selected.id), `${selected.id} dihapus.`, null);
   };
+
+  const form = panel && (
+    <SlotPanel
+      key={`${panel.mode} ${selected?.id}`}
+      zone={zone}
+      panel={panel}
+      problem={problem}
+      busy={busy}
+      onSave={save}
+      onDelete={remove}
+      onShow={show}
+    />
+  );
+
+  const warning = !status.live && <Warning title={status.title}>{status.detail}</Warning>;
+
+  if (!laptop) {
+    return (
+      <div className="flex flex-col gap-2.5 px-4 py-3 text-ink-body">
+        <div className="-mb-0.5 flex items-center gap-4">
+          <h1 className="shrink-0 text-heading-lg text-ink-strong">Kelola slot</h1>
+          <div className="relative min-w-0 flex-1">
+            <select
+              aria-label="Area"
+              value={zone.id}
+              onChange={(e) => openZone(e.target.value)}
+              // iOS zooms the page in on fields with text smaller than 16px.
+              className="h-11 w-full appearance-none truncate rounded-md border border-ink-muted bg-surface-card pr-9 pl-3 text-[14px]/[20px] font-semibold text-ink-strong supports-[-webkit-touch-callout:none]:text-[16px]"
+            >
+              {zones.map((z) => (
+                <option key={z.id} value={z.id}>{z.name}</option>
+              ))}
+            </select>
+            <ChevronDown size={20} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute top-3 right-2.5" />
+          </div>
+        </div>
+
+        <p role="status" className={`text-body-sm ${message ? 'font-bold text-ink-strong' : 'text-ink-muted'}`}>
+          {message || (empty ? 'Belum ada slot di area ini.' : `${zone.slots.length} slot. Ketuk slot untuk mengubah atau menghapusnya.`)}
+        </p>
+        {warning}
+
+        <ParkingPlan
+          rows={planRows(zone)}
+          stale={!status.live}
+          onPick={(slot) => show({ mode: 'edit', slot })}
+          onAdd={() => show({ mode: 'add' })}
+        />
+
+        {form && (
+          <Sheet labelledBy={PANEL_TITLE_ID} onClose={() => show(null)}>{form}</Sheet>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      
-      {/* Page Header */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight">Manajemen Slot Parkir</h2>
-          <p className="text-xs font-semibold text-slate-400">Tambah, ubah, atau hapus konfigurasi serta status slot parkir dalam sistem.</p>
+    <div className="mx-auto w-full max-w-[1400px] px-6 pt-6 pb-10 text-ink-body xl:px-8">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h1 className="text-display-md text-ink-strong">Kelola slot</h1>
+        <Button onClick={() => show({ mode: 'add' })}>
+          <Plus size={20} aria-hidden="true" />
+          Tambah slot
+        </Button>
+      </div>
+
+      <div role="group" aria-label="Area" className="mb-5 flex flex-wrap gap-x-7 border-b border-border-subtle">
+        {zones.map((z) => (
+          <button
+            key={z.id}
+            type="button"
+            aria-pressed={z === zone}
+            onClick={() => openZone(z.id)}
+            className={`min-h-12 cursor-pointer text-body-base font-semibold ${
+              z === zone
+                ? 'text-brand-700 shadow-[inset_0_-3px_0_var(--color-accent-500)]'
+                : 'text-ink-muted hover:text-ink-strong'
+            }`}
+          >
+            {z.name}
+          </button>
+        ))}
+      </div>
+
+      {warning && <div className="mb-5">{warning}</div>}
+
+      <div className="grid grid-cols-2 items-start gap-5 xl:grid-cols-[minmax(0,12fr)_minmax(0,13fr)] xl:gap-6">
+        <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-surface-card pt-1">
+          <SlotTable
+            slots={zone.slots}
+            stale={!status.live}
+            selectedId={selected?.id}
+            now={now}
+            onPick={(slot) => show({ mode: 'edit', slot })}
+          />
         </div>
-      </section>
 
-      {/* Success/Error Alerts */}
-      {successMsg && (
-        <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 p-4 rounded-2xl text-xs font-bold flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {formError && (
-        <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-2xl text-xs font-bold flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 shrink-0" />
-          <span>{formError}</span>
-        </div>
-      )}
-
-      {/* Editor Box */}
-      {editingSlot && (
-        <section className="bg-indigo-950/20 border border-indigo-500/30 rounded-2xl p-5 md:p-6 shadow-2xl relative overflow-hidden">
-          <div className="absolute -right-6 -top-6 w-20 h-20 bg-indigo-500/10 rounded-full blur-2xl" />
-          <h3 className="text-sm font-black text-slate-200 uppercase tracking-widest mb-4 flex items-center gap-2">
-            <Edit2 className="w-4 h-4 text-indigo-400" />
-            Edit Slot: {editingSlot.slot_id}
-          </h3>
-          <form onSubmit={handleUpdateSlot} className="flex flex-wrap items-end gap-5">
-            <div className="flex flex-col gap-1.5 w-full sm:w-44">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">ID / Label Slot</label>
-              <input 
-                type="text"
-                required
-                value={editSlotId}
-                onChange={(e) => setEditSlotId(e.target.value)}
-                className="bg-slate-950/60 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none w-full"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5 w-full sm:w-44">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Status Okupansi</label>
-              <select 
-                value={editSlotStatus}
-                onChange={(e) => setEditSlotStatus(e.target.value as SlotStatus)}
-                className="bg-slate-950/60 border border-slate-800 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none w-full cursor-pointer"
-              >
-                <option value="available">Tersedia (Kosong)</option>
-                <option value="occupied">Terisi (Occupied)</option>
-              </select>
-            </div>
-
-            <div className="flex gap-2">
-              <button 
-                type="submit"
-                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 border border-indigo-500/20 text-white text-xs font-bold rounded-xl cursor-pointer transition-all duration-200"
-              >
-                Simpan Perubahan
-              </button>
-              <button 
-                type="button"
-                onClick={() => setEditingSlot(null)}
-                className="px-4 py-2.5 text-xs text-slate-500 hover:text-slate-300 font-bold transition-colors duration-200 cursor-pointer"
-              >
-                Batal
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      {/* Main Creation & Grid Container */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        
-        {/* Creator panel */}
-        <div className="bg-slate-900/50 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 md:p-6 shadow-xl w-full">
-          <h3 className="text-sm font-black text-slate-300 uppercase tracking-wider mb-5 flex items-center gap-2">
-            <Plus className="w-5 h-5 text-indigo-400" />
-            Tambah Slot Baru
-          </h3>
-          <form onSubmit={handleAddSlot} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">ID / Label Slot</label>
-              <input 
-                type="text"
-                required
-                placeholder="Contoh: A11"
-                value={newSlotId}
-                onChange={(e) => setNewSlotId(e.target.value)}
-                className="bg-slate-950/60 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none w-full placeholder:text-slate-600 transition-all duration-300"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Status Awal</label>
-              <select 
-                value={newSlotStatus}
-                onChange={(e) => setNewSlotStatus(e.target.value as SlotStatus)}
-                className="bg-slate-950/60 border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none w-full cursor-pointer transition-all duration-300"
-              >
-                <option value="available">Tersedia (Kosong)</option>
-                <option value="occupied">Terisi (Occupied)</option>
-              </select>
-            </div>
-
-            <button 
-              type="submit"
-              className="w-full mt-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-widest shadow-lg transition-all duration-300 hover:scale-[1.01] active:scale-[0.98] cursor-pointer"
+        <div className="sticky top-5 flex flex-col gap-5">
+          <section aria-label="Formulir slot" className="flex flex-col gap-4.5 rounded-2xl border border-border-subtle bg-surface-card p-5">
+            <p
+              role="status"
+              className={
+                message
+                  ? 'rounded-[10px] bg-brand-100 px-3.5 py-2.5 text-[14px]/[20px] font-semibold text-brand-700'
+                  : 'sr-only'
+              }
             >
-              Daftarkan Slot
-            </button>
-          </form>
+              {message}
+            </p>
+            {form ?? (
+              <p className="text-body-base">
+                {empty
+                  ? 'Belum ada slot di area ini. Tambahkan yang pertama lewat tombol Tambah slot.'
+                  : 'Pilih Ubah pada salah satu slot di tabel, atau tambah slot baru.'}
+              </p>
+            )}
+          </section>
+          <CameraView zone={zone} status={status} selectedId={selected?.id} />
         </div>
-
-        {/* Slots listing grid */}
-        <div className="lg:col-span-2 bg-slate-900/50 backdrop-blur-md border border-slate-800/80 rounded-2xl p-5 md:p-6 shadow-xl w-full">
-          <h3 className="text-sm font-black text-slate-300 uppercase tracking-wider mb-5 flex items-center justify-between">
-            <span>Daftar Slot Terdaftar ({slots.length})</span>
-            <button
-              onClick={fetchSlots}
-              className="text-slate-500 hover:text-indigo-400 p-1 rounded-lg hover:bg-slate-800/50 transition-all duration-200 cursor-pointer"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-          </h3>
-
-          {error && (
-            <div className="mb-4 text-xs font-bold text-rose-400">
-              {error}
-            </div>
-          )}
-
-          {slots.length === 0 ? (
-            <div className="py-12 text-center text-xs font-bold text-slate-500 uppercase tracking-widest animate-pulse">
-              Memuat data slot...
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-h-[500px] overflow-y-auto pr-2">
-              {slots.map((slot) => {
-                const isAvailable = slot.status === 'available';
-                return (
-                  <div 
-                    key={slot.slot_id} 
-                    className={`flex items-center justify-between p-3.5 bg-slate-950/30 border rounded-2xl transition-all duration-300 hover:border-slate-700/60
-                      ${isAvailable ? 'border-emerald-500/10' : 'border-rose-500/10'}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-1.5 rounded-lg border ${isAvailable ? 'bg-emerald-500/5 border-emerald-500/10 text-emerald-400' : 'bg-rose-500/5 border-rose-500/10 text-rose-400'}`}>
-                        {isAvailable ? <CheckCircle2 className="w-4 h-4 animate-pulse" /> : <XCircle className="w-4 h-4" />}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-extrabold text-slate-200">{slot.slot_id}</span>
-                        <span className="text-[9px] font-black uppercase text-slate-500 tracking-wider">
-                          {isAvailable ? 'KOSONG' : 'TERISI'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleOpenEdit(slot)}
-                        className="p-2 text-slate-500 hover:text-indigo-400 hover:bg-indigo-500/5 rounded-xl border border-transparent hover:border-indigo-500/20 transition-all duration-200 cursor-pointer"
-                        title="Edit slot"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteSlot(slot.slot_id)}
-                        className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/5 rounded-xl border border-transparent hover:border-rose-500/20 transition-all duration-200 cursor-pointer"
-                        title="Hapus slot"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-      </section>
-
+      </div>
     </div>
   );
 }

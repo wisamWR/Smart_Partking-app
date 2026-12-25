@@ -23,15 +23,18 @@ export interface Slot {
   status: SlotStatus;
   coord?: { x: number; y: number }; // percent position over animated scene
   roi_polygon?: { x: number; y: number }[]; // normalized 0-1 ROI polygon (Case 1)
+  updated_at?: string;        // ISO time of the last change, not in live updates
 }
 
 export interface Zone {
   id: string;                 // "gate-1"
   name: string;               // "Gate 1"
-  icon: string;               // lucide icon name key (see CampusSidebar)
+  icon: string;               // lucide icon name key (see lib/zone-icons)
   block: string;              // "North Parking Block"
   capacity: number;           // e.g. 60
   slots: Slot[];
+  rows?: string[][];          // slot ids per row of bays, in plan order
+  lastSeen?: string | null;   // ISO time of the camera's last report
   // Map page (optional, dummy in phase 1)
   lat?: number;
   lng?: number;
@@ -39,17 +42,6 @@ export interface Zone {
   subArea?: string;           // e.g. "Main Entrance"
   openCount?: number;         // available slots shown on the map card
 }
-
-export interface ZoneSummary {
-  available: number;
-  occupied: number;
-  reserved: number;
-  total: number;              // slots.length
-  capacity: number;
-  occupancyRate: number;      // 0-100, rounded
-}
-
-export type DemandLevel = 'low' | 'moderate' | 'high';
 
 export type AvailabilityLevel = 'high' | 'medium' | 'critical' | 'offline';
 
@@ -77,6 +69,7 @@ export interface ZoneApi {
   last_seen: string | null;
   summary: ZoneSummaryApi;
   slots: Slot[];
+  rows?: string[][];          // missing while the backend is older than the frontend
 }
 
 export interface ActivityEvent {

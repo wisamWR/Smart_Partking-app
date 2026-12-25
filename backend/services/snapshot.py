@@ -3,23 +3,14 @@ from sqlalchemy.orm import Session
 from backend.models.zone import Zone
 from backend.models.parking import ParkingSlot
 from backend.models.device import DeviceStatus
-from backend.services.derive import zone_summary, is_online
-
-
-def _slot_dict(s: ParkingSlot) -> dict:
-    out = {"id": s.slot_id, "status": s.status}
-    if s.coord_x is not None and s.coord_y is not None:
-        out["coord"] = {"x": s.coord_x, "y": s.coord_y}
-    if s.roi_polygon is not None:
-        out["roi_polygon"] = s.roi_polygon
-    return out
+from backend.services.derive import zone_summary, is_online, plan_rows, slot_dict
 
 
 def build_snapshot(db: Session) -> dict:
     """Full per-zone parking snapshot for WebSocket clients.
 
     Shape matches what the frontend `useLiveZones` snapshot handler expects:
-    {"type": "snapshot", "zones": [{zone_id, summary, online, slots[]}], "timestamp"}.
+    {"type": "snapshot", "zones": [{zone_id, summary, online, slots[], rows[]}], "timestamp"}.
     Used both for the initial push on WS connect and after admin slot mutations,
     so admin control changes propagate to the user preview immediately.
     """
@@ -37,7 +28,8 @@ def build_snapshot(db: Session) -> dict:
             "zone_id": z.id,
             "summary": zone_summary(slots, z.capacity),
             "online": is_online(dev.last_seen if dev else None),
-            "slots": [_slot_dict(s) for s in slots],
+            "slots": [slot_dict(s) for s in slots],
+            "rows": plan_rows(slots),
         })
     return {
         "type": "snapshot",

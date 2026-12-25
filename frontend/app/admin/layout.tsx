@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import AdminTopBar from '@/components/admin/AdminTopBar';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import TabBar from '@/components/TabBar';
+import { ADMIN_NAV } from '@/components/admin/nav';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -33,20 +35,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-page flex flex-col items-center justify-center gap-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-navy" />
-        <p className="text-xs font-bold text-ink-muted uppercase tracking-widest">Memeriksa Otorisasi...</p>
+      <div className="min-h-dvh bg-page flex flex-col items-center justify-center gap-4">
+        <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand-700" />
+        <p className="text-body-sm text-ink-muted">Memeriksa sesi admin…</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-page text-ink">
+    <div className="min-h-dvh flex flex-col bg-page text-ink lg:flex-row">
       <AdminTopBar />
-      <div className="flex flex-1 min-h-0">
-        <AdminSidebar />
-        <main className="flex-1 overflow-auto">{children}</main>
-      </div>
+      <AdminSidebar />
+      <main className="min-w-0 flex-1">{children}</main>
+      <TabBar items={ADMIN_NAV} label="Menu admin" className="lg:hidden" />
     </div>
   );
 }
